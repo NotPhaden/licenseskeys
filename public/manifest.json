@@ -1,0 +1,8 @@
+{
+  "Name": "Novex Projects",
+  "Description": "Aplicația oficială Novex Projects.",
+  "Version": "1.0.0",
+  "PackageUrl": "https://YOUR-HOSTED-APPLICATION-ZIP-URL.example/application.zip",
+  "Executable": "MyApplication.exe",
+  "Sha256": ""
+}

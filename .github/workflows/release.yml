@@ -1,0 +1,40 @@
+name: Build and release NovexProjects.exe
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Configure Vercel endpoint
+        shell: pwsh
+        env:
+          VERCEL_URL: ${{ vars.VERCEL_URL }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:VERCEL_URL)) {
+            throw "Set the GitHub repository variable VERCEL_URL first."
+          }
+          ./scripts/Set-Endpoints.ps1 -VercelUrl $env:VERCEL_URL
+
+      - name: Publish single-file EXE
+        run: dotnet publish src/NovexProjects/NovexProjects.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
+
+      - name: Create GitHub release with only the EXE
+        uses: softprops/action-gh-release@v2
+        with:
+          files: publish/NovexProjects.exe
+          generate_release_notes: true

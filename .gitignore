@@ -1,0 +1,17 @@
+# .NET build output
+**/bin/
+**/obj/
+**/publish/
+.vs/
+*.user
+*.suo
+*.pdb
+*.dll
+*.deps.json
+*.runtimeconfig.json
+
+# Secrets / local settings
+.env
+.env.*
+!.env.example
+supabase.json
