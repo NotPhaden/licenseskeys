@@ -18,15 +18,19 @@ $file = Join-Path (Split-Path $PSScriptRoot -Parent) "src/NovexProjects/MainWind
 $content = [System.IO.File]::ReadAllText($file)
 $pattern = 'private const string BaseUrl = "[^"]+";'
 $replacement = 'private const string BaseUrl = "' + $base + '";'
-$updated = [regex]::Replace($content, $pattern, $replacement, 1)
-if ($updated -eq $content) {
+if ($content -notmatch $pattern) {
   throw "Nu am găsit declarația BaseUrl în MainWindow.xaml.cs."
 }
-if ($updated -match 'YOUR-VERCEL-PROJECT|DOMENIUL-TAU') {
+
+# If the endpoint is already correct, leave the file unchanged.
+$expected = 'private const string BaseUrl = "' + $base + '";'
+if ($content -notmatch [regex]::Escape($expected)) {
+  $updated = [regex]::Replace($content, $pattern, $replacement, 1)
+  [System.IO.File]::WriteAllText($file, $updated, [System.Text.UTF8Encoding]::new($true))
+}
+if ($content -match 'YOUR-VERCEL-PROJECT|DOMENIUL-TAU') {
   throw "A rămas un endpoint placeholder în MainWindow.xaml.cs."
 }
-[System.IO.File]::WriteAllText($file, $updated, [System.Text.UTF8Encoding]::new($true))
-
 # Verify the exact endpoint written to source before allowing the build to continue.
 $check = [System.IO.File]::ReadAllText($file)
 if ($check -notmatch [regex]::Escape('private const string BaseUrl = "' + $base + '";')) {
