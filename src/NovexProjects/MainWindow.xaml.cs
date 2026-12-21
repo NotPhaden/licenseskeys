@@ -24,6 +24,7 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, TextBox> _keyInputs = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, TextBlock> _appStates = new(StringComparer.OrdinalIgnoreCase);
     private List<NovexApp> _apps = new();
+    private bool _catalogLoaded;
 
     public MainWindow()
     {
@@ -32,7 +33,27 @@ public partial class MainWindow : Window
         var deviceFile = Path.Combine(_root, "device.id");
         if (!File.Exists(deviceFile)) File.WriteAllText(deviceFile, Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N"));
         _deviceId = File.ReadAllText(deviceFile).Trim();
-        Loaded += async (_, _) => await LoadCatalogAsync();
+        ShowInTaskbar = false;
+        Visibility = Visibility.Hidden;
+        Loaded += async (_, _) =>
+        {
+            Hide();
+            await LoadCatalogAsync();
+            if (!_catalogLoaded)
+            {
+                MessageBox.Show("Novex Projects nu s-a putut conecta la server. Verifică internetul și încearcă din nou.\n\n" + Footer.Text,
+                    "Conexiune indisponibilă", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Close();
+                return;
+            }
+            if (_apps.Count > 0 && !await VerifySavedLicensesAsync())
+            {
+                Close();
+                return;
+            }
+            ShowInTaskbar = true;
+            Show();
+        };
     }
 
     private async Task LoadCatalogAsync()
@@ -42,14 +63,14 @@ public partial class MainWindow : Window
         {
             var result = await Http.GetFromJsonAsync<CatalogResponse>($"{BaseUrl}/api/catalog");
             _apps = result?.Applications ?? new();
+            _catalogLoaded = true;
             RenderApps();
-            await VerifySavedLicensesAsync();
             CatalogStatus.Text = _apps.Count == 0 ? "Momentan nu există aplicații publicate." : $"{_apps.Count} aplicații în bibliotecă.";
         }
         catch (Exception ex) { CatalogStatus.Text = "Nu s-a putut încărca biblioteca. Verifică internetul și configurarea serverului."; Footer.Text = ex.Message; }
     }
 
-    private async Task VerifySavedLicensesAsync()
+    private async Task<bool> VerifySavedLicensesAsync()
     {
         foreach (var app in _apps)
         {
@@ -73,8 +94,9 @@ public partial class MainWindow : Window
                 }
                 catch (Exception ex)
                 {
-                    state.Text = "Licența nu a putut fi verificată: " + ex.Message;
-                    continue;
+                    MessageBox.Show(this, "Nu am putut verifica licența salvată. Verifică internetul și încearcă din nou.\n\n" + ex.Message,
+                        "Verificare licență", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return false;
                 }
             }
 
@@ -85,8 +107,8 @@ public partial class MainWindow : Window
                 var enteredKey = ShowLicensePrompt(app);
                 if (enteredKey is null)
                 {
-                    state.Text = "Licență necesară. Introdu cheia pentru a instala sau porni aplicația.";
-                    break;
+                    state.Text = "Activarea este necesară pentru a continua.";
+                    return false;
                 }
 
                 state.Text = "Se verifică licența...";
@@ -108,10 +130,11 @@ public partial class MainWindow : Window
                 {
                     state.Text = "Licența nu a putut fi verificată. Verifică serverul și conexiunea.";
                     MessageBox.Show(this, ex.Message, "Eroare la verificarea licenței", MessageBoxButton.OK, MessageBoxImage.Error);
-                    break;
+                    return false;
                 }
             }
         }
+        return true;
     }
 
     private string? ShowLicensePrompt(NovexApp app)
@@ -121,27 +144,31 @@ public partial class MainWindow : Window
             Title = "Activare licență · " + app.Name,
             Owner = this,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Width = 470,
+            Width = 500,
             SizeToContent = SizeToContent.Height,
+            MinHeight = 300,
             ResizeMode = ResizeMode.NoResize,
-            WindowStyle = WindowStyle.SingleBorderWindow,
-            Background = Brush("#1B151D"),
+            WindowStyle = WindowStyle.None,
+            AllowsTransparency = true,
+            Background = Brushes.Transparent,
             Foreground = Brush("#FFF5F5"),
             ShowInTaskbar = false
         };
 
-        var panel = new StackPanel { Margin = new Thickness(22) };
+        var shell = new Border { Background = Brush("#1B1720"), BorderBrush = Brush("#50303D"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(18), Padding = new Thickness(28) };
+        var panel = new StackPanel();
+        panel.Children.Add(new Border { Width = 48, Height = 5, CornerRadius = new CornerRadius(3), Background = Brush("#E43B55"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0,0,0,20) });
         panel.Children.Add(new TextBlock
         {
             Text = "Activează " + app.Name,
-            FontSize = 21,
+            FontSize = 25,
             FontWeight = FontWeights.Bold,
             Foreground = Brush("#FFF5F5"),
             Margin = new Thickness(0, 0, 0, 8)
         });
         panel.Children.Add(new TextBlock
         {
-            Text = "Introdu cheia de licență emisă pentru această aplicație. Licența este verificată online și activată pentru acest PC.",
+            Text = "Introdu cheia emisă pentru " + app.Name + ". O verificăm securizat online și asociem licența acestui dispozitiv.",
             TextWrapping = TextWrapping.Wrap,
             Foreground = Brush("#D9B6BF"),
             Margin = new Thickness(0, 0, 0, 14)
@@ -149,9 +176,10 @@ public partial class MainWindow : Window
 
         var keyBox = new TextBox
         {
-            Height = 36,
-            Padding = new Thickness(9, 6, 9, 6),
-            MinWidth = 400,
+            Height = 44,
+            Padding = new Thickness(12, 8, 12, 8),
+            MinWidth = 420,
+            FontSize = 14,
             ToolTip = "Cheia individuală pentru " + app.Name
         };
         panel.Children.Add(keyBox);
@@ -177,7 +205,9 @@ public partial class MainWindow : Window
         buttons.Children.Add(cancel);
         buttons.Children.Add(activate);
         panel.Children.Add(buttons);
-        dialog.Content = panel;
+        panel.Children.Add(new TextBlock { Text = "ACTIVARE SECURIZATĂ · NOVEX PROJECTS", FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = Brush("#8F7D89"), Margin = new Thickness(0,20,0,0) });
+        shell.Child = panel;
+        dialog.Content = shell;
         dialog.Loaded += (_, _) => keyBox.Focus();
 
         return dialog.ShowDialog() == true ? keyBox.Text.Trim() : null;
@@ -252,7 +282,12 @@ public partial class MainWindow : Window
     {
         state.Text = "Se autorizează descărcarea…";
         using var packageResponse = await Http.PostAsJsonAsync($"{BaseUrl}/api/package", new { licenseKey = key, applicationId = app.Id, deviceId = _deviceId, deviceName = Environment.MachineName });
-        if (!packageResponse.IsSuccessStatusCode) throw new InvalidOperationException("Serverul nu a autorizat descărcarea pachetului. Verifică licența și conexiunea.");
+        if (!packageResponse.IsSuccessStatusCode)
+        {
+            var detail = await packageResponse.Content.ReadAsStringAsync();
+            if (string.IsNullOrWhiteSpace(detail)) detail = "Fără detalii trimise de server.";
+            throw new InvalidOperationException($"Serverul a refuzat pachetul (HTTP {(int)packageResponse.StatusCode}). {detail}");
+        }
         var package = await packageResponse.Content.ReadFromJsonAsync<PackageResponse>() ?? throw new InvalidDataException("Răspuns invalid de la serviciul de pachete.");
         if (!package.Authorized || !package.Version.Equals(app.Version, StringComparison.OrdinalIgnoreCase) || !package.Executable.Equals(app.Executable, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Catalogul s-a schimbat. Reîncarcă biblioteca și încearcă din nou.");
         if (!Regex.IsMatch(package.Sha256 ?? "", "^[a-fA-F0-9]{64}$")) throw new InvalidDataException("Serverul nu a furnizat un SHA-256 valid. Descărcarea a fost blocată.");

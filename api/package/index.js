@@ -27,7 +27,17 @@ export default async function handler(req,res){
    if(!signed.ok)return res.status(502).json({authorized:false,error:"Private package signing failed"});
    const payload=await signed.json();
    if(typeof payload.signedURL!=="string")return res.status(502).json({authorized:false,error:"Private package signing returned an invalid URL"});
-   const signedUri=new URL(payload.signedURL,`${base}/storage/v1/`);
+   // Supabase returns signedURL as /object/sign/<bucket>/<path>; it is
+   // relative to /storage/v1, not to the project root.
+   let signedUri;
+   if (/^https:\/\//i.test(payload.signedURL)) {
+    signedUri=new URL(payload.signedURL);
+   } else {
+    const signedPath=payload.signedURL.startsWith("/storage/v1/")
+     ? payload.signedURL
+     : `/storage/v1${payload.signedURL.startsWith("/")?payload.signedURL:`/${payload.signedURL}`}`;
+    signedUri=new URL(`${base}${signedPath}`);
+   }
    if(signedUri.protocol!=="https:"||signedUri.origin!==supabaseUrl.origin)
     return res.status(502).json({authorized:false,error:"Private package signing returned an unsafe URL"});
    installerUrl=signedUri.toString();
