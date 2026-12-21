@@ -65,7 +65,7 @@ public partial class MainWindow : Window
             var actions = new StackPanel { VerticalAlignment = VerticalAlignment.Center, MinWidth = 125, Margin = new Thickness(15,0,0,0) };
             var go = new Button { Content = installed && installedVersion == app.Version ? "PORNEȘTE" : installed ? "ACTUALIZEAZĂ" : "INSTALEAZĂ", Padding = new Thickness(15,10,15,10), MinWidth = 120, Tag = app };
             go.Click += async (_, _) => await AppActionAsync(app, key, go, state);
-            var forget = new Button { Content = "Șterge cheia", Background = Brush("#412B35"), Margin = new Thickness(0,8,0,0), Padding = new Thickness(8,7), Tag = app.Id };
+            var forget = new Button { Content = "Șterge cheia", Background = Brush("#412B35"), Margin = new Thickness(0,8,0,0), Padding = new Thickness(8,7,8,7), Tag = app.Id };
             forget.Click += (_, _) => { key.Clear(); SaveKey(app.Id, ""); state.Text = "Cheia locală a fost ștearsă."; };
             actions.Children.Add(go); actions.Children.Add(forget); Grid.SetColumn(actions,1); grid.Children.Add(actions); card.Child = grid; AppsPanel.Children.Add(card);
         }
