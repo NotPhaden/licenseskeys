@@ -6,6 +6,7 @@ using System.IO.Compression;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
+using Microsoft.Win32;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
@@ -44,17 +45,9 @@ public partial class MainWindow : Window
 
         Directory.CreateDirectory(_root);
 
-        var deviceFile = Path.Combine(_root, "device.id");
-
-        if (!File.Exists(deviceFile))
-        {
-            File.WriteAllText(
-                deviceFile,
-                Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N")
-            );
-        }
-
-        _deviceId = File.ReadAllText(deviceFile).Trim();
+        // HWID determinist: derivat din Windows MachineGuid și numele mașinii,
+        // apoi hash-uit. Nu trimitem identificatorul brut către server.
+        _deviceId = GetHardwareFingerprint();
 
         ShowInTaskbar = false;
         Visibility = Visibility.Hidden;
@@ -87,6 +80,28 @@ public partial class MainWindow : Window
             ShowInTaskbar = true;
             Show();
         };
+    }
+
+    private static string GetHardwareFingerprint()
+    {
+        string machineGuid = string.Empty;
+        try
+        {
+            using var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Cryptography");
+            machineGuid = key?.GetValue("MachineGuid")?.ToString() ?? string.Empty;
+        }
+        catch
+        {
+            // Fără MachineGuid nu generăm un ID aleatoriu: activarea trebuie să
+            // rămână stabilă între porniri, așa că verificarea va eșua explicit.
+        }
+
+        if (string.IsNullOrWhiteSpace(machineGuid))
+            throw new InvalidOperationException("Nu pot identifica acest calculator (Windows MachineGuid lipsește).");
+
+        var material = $"NOVEX-HWID-V1|{machineGuid.Trim()}";
+        var hash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(material));
+        return Convert.ToHexString(hash).ToLowerInvariant();
     }
 
     private void WriteLog(string message)
