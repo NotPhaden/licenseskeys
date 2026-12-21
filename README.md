@@ -1,50 +1,112 @@
-# Novex Projects — private source / single-EXE distribution
+# Novex Projects
 
-## Distribution goal
-Customers receive only `NovexProjects.exe` from GitHub Releases. The source repository must remain **Private**. Vercel serves only the public admin page, manifest and verification API; do not make the repository public.
+Launcher WPF pentru Windows x64 + panou web de administrare + Supabase. Aplicațiile sunt instalate și rulate pe PC-ul fiecărui utilizator. Fiecare aplicație are propria licență, iar activarea este înregistrată per dispozitiv.
 
-The WPF application is published as a self-contained, compressed, single-file Windows x64 executable. It does not need sidecar JSON, DLL or runtime files.
+## Ce include
 
-## 1. Supabase setup
-1. Create/use your Supabase project.
-2. In SQL Editor, run `database/setup.sql`.
-3. Create an administrator in Authentication → Users.
-4. Copy that user's UUID and run:
-   `insert into public.novex_admins(user_id) values ('YOUR-AUTH-USER-UUID');`
-5. Keep RLS enabled. The license table is accessible only to authenticated users approved in `novex_admins`; public clients can only call `novex_check_license`.
+- Catalog dinamic de aplicații publicate de administrator.
+- Panou web: autentificare Supabase, adăugare/editare/ascundere/ștergere aplicații.
+- Încărcare de arhive ZIP în bucket Supabase Storage privat sau folosirea unui URL HTTPS.
+- Generare de licențe legate de o singură aplicație, durată și limită de dispozitive.
+- Activare/verificare online la instalare și din nou înainte de fiecare pornire.
+- Dezactivare licență, prelungire, ștergere și revocare dispozitive din panou.
+- Instalare/actualizare locală cu verificare SHA-256 și verificarea căii executabilului.
+- Launcher publicat ca EXE Windows x64 single-file prin GitHub Actions.
 
-## 2. Vercel setup
-1. Import this **private** GitHub repository into Vercel.
-2. Add environment variables in Vercel Project Settings → Environment Variables:
-   - `SUPABASE_URL` = your Supabase project URL
-   - `SUPABASE_ANON_KEY` = your Supabase publishable/anon key (never the service-role key)
-3. Deploy.
-4. Admin page: `https://YOUR-PROJECT.vercel.app/admin/`
-5. Public manifest: `https://YOUR-PROJECT.vercel.app/manifest.json`
-6. API: `https://YOUR-PROJECT.vercel.app/api/license/verify`
+## 1. Supabase
 
-The admin page authenticates with Supabase Auth and uses the SQL RLS policies. It does not need a service-role key. Use the same Supabase URL and publishable/anon key in the admin login form.
+1. Creează sau selectează proiectul Supabase.
+2. În SQL Editor rulează integral `database/setup.sql`.
+3. În Authentication → Users creează utilizatorul administrator.
+4. Copiază UUID-ul utilizatorului și rulează separat:
 
-## 3. Configure and publish the EXE
-1. In GitHub → Settings → Secrets and variables → Actions → Variables, create `VERCEL_URL` with the full deployment URL, e.g. `https://novex-projects.vercel.app`.
-2. Push a version tag, e.g. `git tag v1.0.0` then `git push origin v1.0.0`.
-3. GitHub Actions builds the WPF app on Windows and creates a Release containing **only `NovexProjects.exe`**.
-4. Give customers the direct GitHub Release asset link, not repository access.
+```sql
+insert into public.novex_admins(user_id)
+values ('UUID-UL-UTILIZATORULUI-ADMIN');
+```
 
-For a local build on Windows:
+5. Păstrează bucket-ul `novex-installers` privat. Scriptul SQL creează bucket-ul și politicile pentru upload/delete doar de către admin.
+6. Din Project Settings → API copiază Project URL, publishable/anon key și service_role key. **Service role key este secret și se adaugă numai în Vercel, niciodată în launcher, pagina admin sau GitHub client-side.**
+
+> Dacă ai rulat versiunea SQL veche, scriptul nou adaugă `application_id` și `max_devices` la tabelul existent. Licențele vechi rămân nealocate unei aplicații și nu autorizează automat aplicațiile noi. Creează licențe noi din panoul actual.
+
+## 2. Vercel
+
+Importă repository-ul GitHub privat în Vercel și setează următoarele Environment Variables pentru Production (și Preview dacă testezi acolo):
+
+- `SUPABASE_URL` — Project URL
+- `SUPABASE_ANON_KEY` — publishable/anon key
+- `SUPABASE_SERVICE_ROLE_KEY` — service role key, numai server-side, necesară pentru linkuri temporare de download din Storage privat
+
+Deploy. Rute:
+
+- `https://DOMENIU.vercel.app/admin/` — panou admin
+- `https://DOMENIU.vercel.app/api/catalog` — catalog pentru launcher
+- `https://DOMENIU.vercel.app/api/license/verify` — verificare licență
+- `https://DOMENIU.vercel.app/api/package` — autorizare și link temporar de download după verificarea licenței
+
+Pagina admin se conectează direct la Supabase Auth cu publishable/anon key și folosește RLS. Nu introduce service role key în pagina admin.
+
+## 3. Adăugarea aplicațiilor
+
+În `/admin/`:
+
+1. Autentifică-te cu utilizatorul adăugat în `novex_admins`.
+2. Completează nume, slug unic, versiune, descriere și executabilul relativ din arhivă.
+3. Încarcă un ZIP în Storage privat sau introdu un URL HTTPS către un ZIP găzduit extern.
+4. Pentru URL extern, completează SHA-256-ul arhivei. Pentru upload în Storage, interfața calculează SHA-256 automat.
+5. Publică aplicația.
+6. În tabul Licențe generează o cheie pentru aplicația respectivă, client, număr de zile și număr maxim de PC-uri.
+7. Trimite clientului cheia generată. El o introduce în cardul aplicației corespunzătoare din launcher.
+
+**Formatul pachetului:** ZIP care conține aplicația și executabilul indicat în câmpul `Executabil din arhivă`. Exemplu: `Release/MyTool.exe` dacă executabilul este în acel folder. Nu folosi căi absolute sau `..`.
+
+Distribuie numai instalatoare pe care ai dreptul să le redistribui. Pentru aplicații terțe, dacă licența producătorului nu permite redistribuirea, folosește un URL oficial de download și respectă termenii producătorului. Launcherul actual acceptă pachete ZIP, nu rulează instalatoare EXE/MSI arbitrare.
+
+## 4. Configurează și publică launcherul
+
+În GitHub → Settings → Secrets and variables → Actions → Variables adaugă:
+
+- `VERCEL_URL` = `https://DOMENIU.vercel.app` (fără `/` la final)
+
+Pentru build local pe Windows, din folderul repository-ului:
+
 ```powershell
-./scripts/Set-Endpoints.ps1 -VercelUrl "https://YOUR-PROJECT.vercel.app"
+./scripts/Set-Endpoints.ps1 -VercelUrl "https://DOMENIU.vercel.app"
 dotnet publish src/NovexProjects/NovexProjects.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
 ```
-The output to distribute is `publish/NovexProjects.exe` only.
 
-## 4. Update manifest
-Edit `public/manifest.json` to point to your hosted application ZIP, executable name and SHA-256. The launcher downloads that application package after license activation. Host the package separately; do not add it to the customer's launcher download.
+Rezultatul este `publish/NovexProjects.exe`.
 
-## Security notes
-- Keep the GitHub repository Private if customers must not see the source code. A public GitHub repository exposes source regardless of which Release asset you link.
-- Never put Supabase service-role keys, RSA private keys, passwords or admin credentials in GitHub or the EXE.
-- The Supabase publishable/anon key is designed for client use; access control must come from RLS and the restricted RPC grants.
-- The verification API is a proxy, not a way to hide a public key. It checks active status and expiry in Supabase on every activation/start.
-- A single-file EXE is not tamper-proof; users can still inspect or reverse engineer a desktop binary. Online license checks can also be patched by a determined attacker.
-- This project needs your actual Vercel URL and Supabase project settings before the executable can be built and tested end-to-end.
+Pentru GitHub Actions, creează un tag:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+Workflow-ul Windows compilează EXE-ul și îl atașează la GitHub Release. Repository-ul trebuie să rămână **Private** dacă nu dorești să expui sursa.
+
+## 5. Securitate și limite reale
+
+- Nu pune niciodată `service_role`, parole sau secrete în EXE ori în browser.
+- Bucket-ul de instalatoare este privat; catalogul public nu returnează URL-uri de pachete. Endpoint-ul `/api/package` verifică licența și dispozitivul înainte să emită un URL semnat cu expirare de o oră.
+- Launcherul verifică licența online la instalare și înainte de pornire. Dacă serviciul nu este disponibil, pornirea este refuzată (nu există bypass offline).
+- Cheile licențelor sunt păstrate local în profilul Windows al utilizatorului, în `%LOCALAPPDATA%\NovexProjects\licenses`; protejează contul Windows al utilizatorului.
+- `max_devices` limitează activările înregistrate. Identificatorul local al dispozitivului este un ID persistent generat de launcher, nu o identitate hardware imposibil de falsificat; reinstalarea/ștergerea profilului poate schimba ID-ul.
+- Revocarea dispozitivului se aplică la următoarea verificare online.
+- Pentru aplicații terțe obișnuite, launcherul nu poate împiedica în mod absolut utilizatorul să deschidă direct EXE-ul instalat sau să îl copieze. Numai aplicațiile care implementează propria verificare de licență pot impune controlul în interiorul aplicației. Nu modificăm/injectăm cod în executabile terțe.
+- Un EXE .NET single-file nu este imposibil de inspectat sau modificat. Pentru distribuție comercială, semnează digital launcherul și pachetele și monitorizează abuzul/ratele API.
+
+## 6. Verificare înainte de lansare
+
+După configurare, testează cu o aplicație de probă ZIP și o licență scurtă:
+
+1. Catalogul apare în launcher.
+2. Cheie greșită / expirată / dezactivată este refuzată.
+3. Cheia validă instalează local și pornește executabilul corect.
+4. Același key pe un al doilea PC este refuzat când limita este 1.
+5. Revocarea licenței sau dispozitivului blochează următoarea pornire.
+6. O versiune nouă înlocuiește versiunea veche după verificarea hash-ului.
+
+Build-ul WPF trebuie compilat și testat pe Windows cu endpoint-ul Vercel real; mediul de lucru curent nu are configurarea ta Supabase/Vercel și nu poate confirma funcționarea end-to-end în contul tău.
