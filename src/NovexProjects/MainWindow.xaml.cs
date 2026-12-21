@@ -982,6 +982,7 @@ public partial class MainWindow : Window
     private sealed class CatalogResponse
     {
         public List<NovexApp> Applications { get; set; } = new();
+        public List<NovexUpdate> Updates { get; set; } = new();
     }
 
     private sealed class NovexUpdate
