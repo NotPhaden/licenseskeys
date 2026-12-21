@@ -84,6 +84,28 @@ Pagina admin se conectează direct la Supabase Auth cu publishable/anon key și 
 
 Distribuie numai instalatoare pe care ai dreptul să le redistribui. Pentru aplicații terțe, dacă licența producătorului nu permite redistribuirea, folosește un URL oficial de download și respectă termenii producătorului. Launcherul actual acceptă pachete ZIP, nu rulează instalatoare EXE/MSI arbitrare.
 
+### Verificare dacă aplicația introdusă apare în catalog
+
+Rulează în Supabase → SQL Editor:
+
+```sql
+select id, name, slug, published, installer_url, executable
+from public.novex_apps
+order by created_at desc;
+
+select public.novex_public_catalog();
+```
+
+Launcherul afișează numai rândurile cu `published = true`. Dacă aplicația există, dar este ascunsă, public-o din panoul Admin sau rulează pentru slug-ul corect:
+
+```sql
+update public.novex_apps
+set published = true, updated_at = now()
+where slug = 'slugul-aplicatiei';
+```
+
+Dacă `novex_public_catalog()` raportează că funcția nu există, rulează integral `database/setup.sql`. Dacă aplicația apare în SQL dar nu în launcher, verifică mai întâi URL-ul Vercel configurat în launcher: build-ul trebuie făcut cu `scripts/build-release.ps1 -VercelUrl "https://DOMENIU-VERCEL.vercel.app"`. Sursa cu placeholder nu poate încărca catalogul live.
+
 ## 4. Configurează și publică launcherul
 
 În GitHub → Settings → Secrets and variables → Actions → Variables adaugă:

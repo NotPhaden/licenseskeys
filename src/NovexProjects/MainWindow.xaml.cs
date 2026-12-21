@@ -10,13 +10,14 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 
 namespace NovaLauncher;
 
 public partial class MainWindow : Window
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(30) };
-    private const string BaseUrl = "https://YOUR-VERCEL-PROJECT.vercel.app";
+    private const string BaseUrl = "https://licenseskeyss.vercel.app";
     private readonly string _root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NovexProjects");
     private readonly string _deviceId;
     private readonly Dictionary<string, bool> _busy = new(StringComparer.OrdinalIgnoreCase);
@@ -52,23 +53,134 @@ public partial class MainWindow : Window
     {
         foreach (var app in _apps)
         {
-            var key = ReadKey(app.Id);
-            if (string.IsNullOrWhiteSpace(key) || !_appStates.TryGetValue(app.Id, out var state))
+            if (!_appStates.TryGetValue(app.Id, out var state) || !_keyInputs.TryGetValue(app.Id, out var input))
                 continue;
 
-            state.Text = "Se verifică licența salvată...";
-            try
+            var key = ReadKey(app.Id);
+            if (!string.IsNullOrWhiteSpace(key))
             {
-                var valid = await VerifyAsync(app, key);
-                state.Text = valid
-                    ? "Licență validă pentru acest dispozitiv."
-                    : "Licența salvată nu este validă. Verifică cheia sau contactează administratorul.";
+                state.Text = "Se verifică licența salvată...";
+                try
+                {
+                    if (await VerifyAsync(app, key))
+                    {
+                        input.Text = key;
+                        state.Text = "Licență validă pentru acest dispozitiv.";
+                        continue;
+                    }
+                    SaveKey(app.Id, string.Empty);
+                    input.Clear();
+                }
+                catch (Exception ex)
+                {
+                    state.Text = "Licența nu a putut fi verificată: " + ex.Message;
+                    continue;
+                }
             }
-            catch
+
+            // Fiecare aplicație are propria licență. Cere cheia la pornirea launcherului
+            // dacă nu există o cheie salvată validă pentru aplicația respectivă.
+            while (true)
             {
-                state.Text = "Licența nu a putut fi verificată. Verifică conexiunea la internet.";
+                var enteredKey = ShowLicensePrompt(app);
+                if (enteredKey is null)
+                {
+                    state.Text = "Licență necesară. Introdu cheia pentru a instala sau porni aplicația.";
+                    break;
+                }
+
+                state.Text = "Se verifică licența...";
+                try
+                {
+                    if (await VerifyAsync(app, enteredKey))
+                    {
+                        SaveKey(app.Id, enteredKey);
+                        input.Text = enteredKey;
+                        state.Text = "Licență activată și verificată pentru acest dispozitiv.";
+                        break;
+                    }
+
+                    MessageBox.Show(this,
+                        "Cheia nu este validă pentru această aplicație, este expirată sau a fost atinsă limita de dispozitive. Verifică cheia și încearcă din nou.",
+                        "Licență invalidă", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+                catch (Exception ex)
+                {
+                    state.Text = "Licența nu a putut fi verificată. Verifică serverul și conexiunea.";
+                    MessageBox.Show(this, ex.Message, "Eroare la verificarea licenței", MessageBoxButton.OK, MessageBoxImage.Error);
+                    break;
+                }
             }
         }
+    }
+
+    private string? ShowLicensePrompt(NovexApp app)
+    {
+        var dialog = new Window
+        {
+            Title = "Activare licență · " + app.Name,
+            Owner = this,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Width = 470,
+            SizeToContent = SizeToContent.Height,
+            ResizeMode = ResizeMode.NoResize,
+            WindowStyle = WindowStyle.SingleBorderWindow,
+            Background = Brush("#1B151D"),
+            Foreground = Brush("#FFF5F5"),
+            ShowInTaskbar = false
+        };
+
+        var panel = new StackPanel { Margin = new Thickness(22) };
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Activează " + app.Name,
+            FontSize = 21,
+            FontWeight = FontWeights.Bold,
+            Foreground = Brush("#FFF5F5"),
+            Margin = new Thickness(0, 0, 0, 8)
+        });
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Introdu cheia de licență emisă pentru această aplicație. Licența este verificată online și activată pentru acest PC.",
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = Brush("#D9B6BF"),
+            Margin = new Thickness(0, 0, 0, 14)
+        });
+
+        var keyBox = new TextBox
+        {
+            Height = 36,
+            Padding = new Thickness(9, 6, 9, 6),
+            MinWidth = 400,
+            ToolTip = "Cheia individuală pentru " + app.Name
+        };
+        panel.Children.Add(keyBox);
+
+        var buttons = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(0, 16, 0, 0)
+        };
+        var cancel = new Button { Content = "Mai târziu", Padding = new Thickness(14, 8, 14, 8), Margin = new Thickness(0, 0, 8, 0), Background = Brush("#44313D") };
+        cancel.Click += (_, _) => dialog.DialogResult = false;
+        var activate = new Button { Content = "Verifică licența", Padding = new Thickness(14, 8, 14, 8), Background = Brush("#D9364E") };
+        activate.Click += (_, _) =>
+        {
+            if (string.IsNullOrWhiteSpace(keyBox.Text))
+            {
+                MessageBox.Show(dialog, "Introdu cheia de licență.", "Cheie necesară", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            dialog.DialogResult = true;
+        };
+        buttons.Children.Add(cancel);
+        buttons.Children.Add(activate);
+        panel.Children.Add(buttons);
+        dialog.Content = panel;
+        dialog.Loaded += (_, _) => keyBox.Focus();
+
+        return dialog.ShowDialog() == true ? keyBox.Text.Trim() : null;
     }
 
     private void RenderApps()
@@ -143,6 +255,7 @@ public partial class MainWindow : Window
         if (!packageResponse.IsSuccessStatusCode) throw new InvalidOperationException("Serverul nu a autorizat descărcarea pachetului. Verifică licența și conexiunea.");
         var package = await packageResponse.Content.ReadFromJsonAsync<PackageResponse>() ?? throw new InvalidDataException("Răspuns invalid de la serviciul de pachete.");
         if (!package.Authorized || !package.Version.Equals(app.Version, StringComparison.OrdinalIgnoreCase) || !package.Executable.Equals(app.Executable, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Catalogul s-a schimbat. Reîncarcă biblioteca și încearcă din nou.");
+        if (!Regex.IsMatch(package.Sha256 ?? "", "^[a-fA-F0-9]{64}$")) throw new InvalidDataException("Serverul nu a furnizat un SHA-256 valid. Descărcarea a fost blocată.");
         if (!Uri.TryCreate(package.InstallerUrl, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps) throw new InvalidDataException("URL-ul pachetului trebuie să fie HTTPS.");
         var temp = Path.Combine(_root, app.Id + ".download"); var staging = Path.Combine(_root, app.Id + ".staging"); var backup = installDir + ".old";
         try
