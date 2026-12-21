@@ -13,11 +13,22 @@ create table if not exists public.novex_apps (
  category text not null default 'Aplicații', published boolean not null default true,
  created_at timestamptz not null default now(), updated_at timestamptz not null default now()
 );
+-- Upgrade older installations created before package metadata was added.
+alter table public.novex_apps add column if not exists description text not null default '';
+alter table public.novex_apps add column if not exists version text not null default '1.0.0';
+alter table public.novex_apps add column if not exists installer_url text not null default '';
+alter table public.novex_apps add column if not exists executable text not null default '';
+alter table public.novex_apps add column if not exists sha256 text not null default '';
+alter table public.novex_apps add column if not exists icon_url text not null default '';
+alter table public.novex_apps add column if not exists category text not null default 'Aplicații';
+alter table public.novex_apps add column if not exists published boolean not null default true;
+alter table public.novex_apps add column if not exists updated_at timestamptz not null default now();
 alter table public.novex_apps enable row level security;
 drop policy if exists novex_apps_admin on public.novex_apps;
 create policy novex_apps_admin on public.novex_apps for all to authenticated using (public.novex_is_admin()) with check (public.novex_is_admin());
 grant select,insert,update,delete on public.novex_apps to authenticated;
 revoke all on public.novex_apps from anon;
+grant select on public.novex_apps to service_role;
 
 create table if not exists public.novex_licenses (
  id uuid primary key default gen_random_uuid(),

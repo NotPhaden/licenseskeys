@@ -344,7 +344,8 @@ public partial class MainWindow : Window
     private static SolidColorBrush Brush(string hex)=>(SolidColorBrush)new BrushConverter().ConvertFromString(hex)!;
     private async void Reload_Click(object sender,RoutedEventArgs e)=>await LoadCatalogAsync();
     private void Home_Click(object sender,RoutedEventArgs e)=>CatalogStatus.Text="Bine ai venit în Novex Projects.";
-    private void Library_Click(object sender,RoutedEventArgs e)=>CatalogStatus.Text=$"Bibliotecă: {_apps.Count} aplicații publicate.";
+    private void Library_Click(object sender,RoutedEventArgs e)=>CatalogStatus.Text=$"Products: {_apps.Count} aplicații publicate.";
+    private void Settings_Click(object sender,RoutedEventArgs e)=>CatalogStatus.Text="Settings · Licențele și identificatorul dispozitivului sunt gestionate securizat local.";
     private sealed class CatalogResponse { public List<NovexApp> Applications { get; set; }=new(); }
     private sealed class VerifyResult { public bool Valid { get; set; } public string? Reason { get; set; } }
     private sealed class PackageResponse { public bool Authorized { get; set; } public string InstallerUrl { get; set; }=""; public string Version { get; set; }=""; public string Executable { get; set; }=""; public string Sha256 { get; set; }=""; }

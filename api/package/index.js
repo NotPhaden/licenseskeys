@@ -14,7 +14,10 @@ export default async function handler(req,res){
   const result=await check.json();
   if(result?.valid!==true)return res.status(403).json({authorized:false,reason:result?.reason||"license_invalid"});
   const row=await fetch(`${base}/rest/v1/novex_apps?id=eq.${encodeURIComponent(applicationId)}&published=eq.true&select=id,version,installer_url,executable,sha256`,{headers:{apikey:SUPABASE_SERVICE_ROLE_KEY,Authorization:`Bearer ${SUPABASE_SERVICE_ROLE_KEY}`}});
-  if(!row.ok)return res.status(502).json({authorized:false,error:"Application lookup failed"});
+  if(!row.ok){
+   const detail=(await row.text()).replace(/[\r\n\t]+/g," ").slice(0,320);
+   return res.status(502).json({authorized:false,error:"Application lookup failed",databaseStatus:row.status,detail});
+  }
   const apps=await row.json();if(!apps.length)return res.status(404).json({authorized:false,error:"Application not found"});
   const app=apps[0];
   if(typeof app.sha256!=="string"||! /^[a-f0-9]{64}$/i.test(app.sha256))return res.status(409).json({authorized:false,error:"Application package SHA-256 is missing or invalid"});

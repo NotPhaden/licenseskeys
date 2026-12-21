@@ -2,14 +2,14 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Novex Projects" Width="1220" Height="800" MinWidth="980" MinHeight="660"
-        WindowStartupLocation="CenterScreen" Background="#100D13" Foreground="#FFF7F8"
+        WindowStartupLocation="CenterScreen" Background="#08090D" Foreground="#F3F5FA"
         FontFamily="Segoe UI" UseLayoutRounding="True">
     <Window.Resources>
-        <SolidColorBrush x:Key="PanelBrush" Color="#1D1720"/>
-        <SolidColorBrush x:Key="MutedBrush" Color="#A995A2"/>
+        <SolidColorBrush x:Key="PanelBrush" Color="#11141B"/>
+        <SolidColorBrush x:Key="MutedBrush" Color="#8790A3"/>
         <Style TargetType="Button">
-            <Setter Property="Foreground" Value="#FFF8F9"/>
-            <Setter Property="Background" Value="#D93652"/>
+            <Setter Property="Foreground" Value="#F4F6FC"/>
+            <Setter Property="Background" Value="#2948C7"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Padding" Value="16,10"/>
             <Setter Property="FontSize" Value="12"/>
@@ -31,10 +31,10 @@
             </Setter>
         </Style>
         <Style TargetType="TextBox">
-            <Setter Property="Background" Value="#120F16"/>
+            <Setter Property="Background" Value="#0B0D12"/>
             <Setter Property="Foreground" Value="#FFF7F8"/>
-            <Setter Property="CaretBrush" Value="#F45B70"/>
-            <Setter Property="BorderBrush" Value="#49313D"/>
+            <Setter Property="CaretBrush" Value="#6F8CFF"/>
+            <Setter Property="BorderBrush" Value="#283044"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="10,7"/>
             <Setter Property="FontSize" Value="13"/>
@@ -43,32 +43,45 @@
     </Window.Resources>
 
     <Grid>
+        <Canvas IsHitTestVisible="False" Panel.ZIndex="0" Opacity="0.34">
+            <Ellipse Canvas.Left="310" Canvas.Top="34" Width="3" Height="3" Fill="#DCE5FF"/>
+            <Ellipse Canvas.Left="475" Canvas.Top="112" Width="2" Height="2" Fill="#DCE5FF"/>
+            <Ellipse Canvas.Left="710" Canvas.Top="62" Width="3" Height="3" Fill="#DCE5FF"/>
+            <Ellipse Canvas.Left="920" Canvas.Top="155" Width="2" Height="2" Fill="#DCE5FF"/>
+            <Ellipse Canvas.Left="1080" Canvas.Top="88" Width="3" Height="3" Fill="#DCE5FF"/>
+            <Ellipse Canvas.Left="390" Canvas.Top="350" Width="2" Height="2" Fill="#DCE5FF"/>
+            <Ellipse Canvas.Left="640" Canvas.Top="420" Width="3" Height="3" Fill="#DCE5FF"/>
+            <Ellipse Canvas.Left="850" Canvas.Top="510" Width="2" Height="2" Fill="#DCE5FF"/>
+            <Ellipse Canvas.Left="1120" Canvas.Top="610" Width="3" Height="3" Fill="#DCE5FF"/>
+            <Ellipse Canvas.Left="540" Canvas.Top="650" Width="2" Height="2" Fill="#DCE5FF"/>
+        </Canvas>
+        <Grid Panel.ZIndex="1">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="238"/>
+            <ColumnDefinition Width="184"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <Border Grid.Column="0" Background="#19141C" BorderBrush="#33232D" BorderThickness="0,0,1,0">
+        <Border Grid.Column="0" Background="#0C0E13" BorderBrush="#202634" BorderThickness="0,0,1,0">
             <Grid Margin="22,28">
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,42">
-                        <Border Width="46" Height="46" CornerRadius="14" Background="#D93652">
+                        <Border Width="46" Height="46" CornerRadius="14" Background="#2948C7">
                             <TextBlock Text="N" FontSize="29" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="NOVEX" FontSize="20" FontWeight="Bold"/>
-                            <TextBlock Text="PROJECTS" FontSize="10" Foreground="#F3A0AE" FontWeight="SemiBold"/>
+                            <TextBlock Text="PROJECTS" FontSize="10" Foreground="#9DB0FF" FontWeight="SemiBold"/>
                         </StackPanel>
                     </StackPanel>
-                    <TextBlock Text="SPAȚIUL TĂU" Foreground="#8F7F8B" FontSize="10" FontWeight="Bold" Margin="4,0,0,12"/>
-                    <Button Content="⌂    Acasă" HorizontalContentAlignment="Left" Click="Home_Click"/>
-                    <Button Content="▦    Bibliotecă" HorizontalContentAlignment="Left" Background="#30232D" Margin="0,9,0,0" Click="Library_Click"/>
+                    <TextBlock Text="NAVIGARE" Foreground="#788297" FontSize="10" FontWeight="Bold" Margin="4,0,0,12"/>
+                    <Button Content="▣    Products" HorizontalContentAlignment="Left" Click="Home_Click"/>
+                    <Button Content="◉    Updates" HorizontalContentAlignment="Left" Background="#1B2442" Margin="0,9,0,0" Click="Library_Click"/>
                 </StackPanel>
                 <StackPanel Grid.Row="2">
-                    <Border Height="1" Background="#352631" Margin="0,0,0,16"/>
-                    <TextBlock Text="NOVEX PROJECTS" FontWeight="Bold" Foreground="#E5C5CE" FontSize="10"/>
-                    <TextBlock Text="Local PC  ·  Licențiere securizată" Foreground="#8F7F8B" FontSize="10" Margin="0,5,0,0"/>
+                    <Border Height="1" Background="#202634" Margin="0,0,0,16"/>
+                    <TextBlock Text="NOVEX PROJECTS" FontWeight="Bold" Foreground="#C7D0E8" FontSize="10"/>
+                    <TextBlock Text="UID: LOCAL  ·  STATUS: SECURE" Foreground="#788297" FontSize="10" Margin="0,5,0,0"/>
                 </StackPanel>
             </Grid>
         </Border>
@@ -77,8 +90,8 @@
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <DockPanel Margin="0,0,0,22">
                 <StackPanel>
-                    <TextBlock Text="BIBLIOTECA DE APLICAȚII" Foreground="#E5C5CE" FontWeight="Bold" FontSize="12"/>
-                    <TextBlock Text="Descoperă și gestionează aplicațiile tale" Foreground="#8F7F8B" FontSize="11" Margin="0,4,0,0"/>
+                    <TextBlock Text="BIBLIOTECA DE APLICAȚII" Foreground="#C7D0E8" FontWeight="Bold" FontSize="12"/>
+                    <TextBlock Text="Descoperă și gestionează aplicațiile tale" Foreground="#788297" FontSize="11" Margin="0,4,0,0"/>
                 </StackPanel>
                 <Button DockPanel.Dock="Right" Content="↻  Reîncarcă" Padding="17,9" Click="Reload_Click"/>
             </DockPanel>
@@ -89,9 +102,9 @@
                         <Grid>
                             <Grid.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                    <GradientStop Color="#42101E" Offset="0"/>
-                                    <GradientStop Color="#8E1934" Offset="0.56"/>
-                                    <GradientStop Color="#E33C58" Offset="1"/>
+                                    <GradientStop Color="#07090E" Offset="0"/>
+                                    <GradientStop Color="#111A38" Offset="0.56"/>
+                                    <GradientStop Color="#243FAD" Offset="1"/>
                                 </LinearGradientBrush>
                             </Grid.Background>
                             <Canvas IsHitTestVisible="False">
@@ -100,15 +113,15 @@
                                 <Ellipse Canvas.Right="65" Canvas.Top="12" Width="95" Height="95" Stroke="#22FFFFFF" StrokeThickness="1"/>
                             </Canvas>
                             <StackPanel VerticalAlignment="Center" Margin="34,0">
-                                <TextBlock Text="✦  YOUR SOFTWARE HUB" Foreground="#FFDCE2" FontSize="10" FontWeight="Bold"/>
+                                <TextBlock Text="✦  YOUR SOFTWARE HUB" Foreground="#C9D5FF" FontSize="10" FontWeight="Bold"/>
                                 <TextBlock Text="Novex Projects" FontSize="40" FontWeight="Bold" Margin="0,8,0,3"/>
-                                <TextBlock Text="Toate aplicațiile tale. Într-un singur loc." Foreground="#FFE8EC" FontSize="15"/>
+                                <TextBlock Text="Toate aplicațiile tale. Într-un singur loc." Foreground="#DDE4FF" FontSize="15"/>
                             </StackPanel>
                         </Grid>
                     </Border>
 
                     <StackPanel Orientation="Horizontal" Margin="3,25,0,10">
-                        <TextBlock Text="APLICAȚII DISPONIBILE" Foreground="#E5C5CE" FontSize="11" FontWeight="Bold"/>
+                        <TextBlock Text="APLICAȚII DISPONIBILE" Foreground="#C7D0E8" FontSize="11" FontWeight="Bold"/>
                         <Border Background="#34232D" CornerRadius="8" Padding="8,3" Margin="10,-4,0,0">
                             <TextBlock Text="CATALOG" Foreground="#F0A5B2" FontSize="9" FontWeight="Bold"/>
                         </Border>
@@ -117,7 +130,8 @@
                     <StackPanel x:Name="AppsPanel"/>
                 </StackPanel>
             </ScrollViewer>
-            <TextBlock x:Name="Footer" Grid.Row="2" Text="Licența este verificată online la instalare și pornire." Foreground="#847681" FontSize="10" TextWrapping="Wrap" Margin="2,14,0,0"/>
+            <TextBlock x:Name="Footer" Grid.Row="2" Text="Licența este verificată online la instalare și pornire." Foreground="#788297" FontSize="10" TextWrapping="Wrap" Margin="2,14,0,0"/>
+        </Grid>
         </Grid>
     </Grid>
 </Window>
