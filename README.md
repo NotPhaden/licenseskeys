@@ -12,15 +12,15 @@ Nu trebuie să găsești separat un API. După ce proiectul este publicat în Ve
 După publicare, catalogul va fi la `https://DOMENIU-VERCEL/api/catalog`. Nu trimite nimănui valorile cheilor Supabase. Dacă nu ai încă un proiect Vercel, urmează secțiunea Vercel de mai jos.
 
 
-Launcher WPF pentru Windows x64 + panou web de administrare + Supabase. Aplicațiile sunt instalate și rulate pe PC-ul fiecărui utilizator. Fiecare aplicație are propria licență, iar activarea este înregistrată per dispozitiv.
+Launcher WPF pentru Windows x64 + panou web de administrare + Supabase. Aplicațiile sunt instalate și rulate pe PC-ul fiecărui utilizator. O singură licență globală este obligatorie la pornirea launcherului; activarea este înregistrată per dispozitiv.
 
 ## Ce include
 
 - Catalog dinamic de aplicații publicate de administrator.
 - Panou web: autentificare Supabase, adăugare/editare/ascundere/ștergere aplicații.
 - Încărcare de arhive ZIP în bucket Supabase Storage privat sau folosirea unui URL HTTPS.
-- Generare de licențe legate de o singură aplicație, durată și limită de dispozitive.
-- Activare/verificare online la instalare și din nou înainte de fiecare pornire.
+- Generare de licențe globale pentru launcher, cu durată și limită de dispozitive.
+- Activare/verificare online obligatorie la fiecare pornire a launcherului și înainte de descărcarea pachetelor.
 - Dezactivare licență, prelungire, ștergere și revocare dispozitive din panou.
 - Instalare/actualizare locală cu verificare SHA-256 și verificarea căii executabilului.
 - Launcher publicat ca EXE Windows x64 single-file prin GitHub Actions.
@@ -47,9 +47,9 @@ join auth.users u on u.id = a.user_id;
 ```
 
 Dacă utilizatorul nu apare, rulează `insert into public.novex_admins(user_id) values ('UUID-UL-UTILIZATORULUI-ADMIN');`. Un 403 cu `new row violates row-level security policy` indică de regulă că JWT-ul autentificat nu trece politica admin sau lipsește politica Storage corespunzătoare.
-7. Din Project Settings → API copiază Project URL, publishable/anon key și service_role key. **Service role key este secret și se adaugă numai în Vercel, niciodată în launcher, pagina admin sau GitHub client-side.**
+7. Dacă ai deja baza de date configurată, rulează și `database/migration-global-launcher-license.sql` în SQL Editor. Din Project Settings → API copiază Project URL, publishable/anon key și service_role key. **Service role key este secret și se adaugă numai în Vercel, niciodată în launcher, pagina admin sau GitHub client-side.**
 
-> Dacă ai rulat versiunea SQL veche, scriptul nou adaugă `application_id` și `max_devices` la tabelul existent. Licențele vechi rămân nealocate unei aplicații și nu autorizează automat aplicațiile noi. Creează licențe noi din panoul actual.
+> Dacă ai deja proiectul Supabase configurat, rulează `database/migration-global-launcher-license.sql` pentru a adăuga funcția de verificare a licenței globale. Licențele vechi asociate aplicațiilor nu devin automat licențe globale; generează o cheie nouă din panoul Admin.
 
 ## 2. Vercel
 
@@ -63,7 +63,7 @@ Deploy. Rute:
 
 - `https://DOMENIU.vercel.app/admin/` — panou admin
 - `https://DOMENIU.vercel.app/api/catalog` — catalog pentru launcher
-- `https://DOMENIU.vercel.app/api/license/verify` — verificare licență
+- `https://DOMENIU.vercel.app/api/license/verify-launcher` — verificare licență globală la pornirea launcherului
 - `https://DOMENIU.vercel.app/api/package` — autorizare și link temporar de download după verificarea licenței
 
 Pagina admin se conectează direct la Supabase Auth cu publishable/anon key și folosește RLS. Nu introduce service role key în pagina admin.
@@ -77,8 +77,8 @@ Pagina admin se conectează direct la Supabase Auth cu publishable/anon key și 
 3. Încarcă un ZIP în Storage privat sau introdu un URL HTTPS către un ZIP găzduit extern.
 4. Pentru URL extern, completează SHA-256-ul arhivei. Pentru upload în Storage, interfața calculează SHA-256 automat.
 5. Publică aplicația.
-6. În tabul Licențe generează o cheie pentru aplicația respectivă, client, număr de zile și număr maxim de PC-uri.
-7. Trimite clientului cheia generată. El o introduce în cardul aplicației corespunzătoare din launcher.
+6. În tabul Licențe generează o cheie globală pentru client, număr de zile și număr maxim de PC-uri.
+7. Trimite clientului cheia. O introduce o singură dată, la pornirea launcherului, și va putea accesa toate aplicațiile publicate.
 
 **Formatul pachetului:** ZIP care conține aplicația și executabilul indicat în câmpul `Executabil din arhivă`. Exemplu: `Release/MyTool.exe` dacă executabilul este în acel folder. Nu folosi căi absolute sau `..`.
 
@@ -133,8 +133,8 @@ Workflow-ul Windows compilează EXE-ul și îl atașează la GitHub Release. Rep
 
 - Nu pune niciodată `service_role`, parole sau secrete în EXE ori în browser.
 - Bucket-ul de instalatoare este privat; catalogul public nu returnează URL-uri de pachete. Endpoint-ul `/api/package` verifică licența și dispozitivul înainte să emită un URL semnat cu expirare de o oră.
-- Launcherul verifică licența online la instalare și înainte de pornire. Dacă serviciul nu este disponibil, pornirea este refuzată (nu există bypass offline).
-- Cheile licențelor sunt păstrate local în profilul Windows al utilizatorului, în `%LOCALAPPDATA%\NovexProjects\licenses`; protejează contul Windows al utilizatorului.
+- Launcherul solicită o singură cheie globală la prima pornire și verifică licența online la fiecare pornire. API-ul de pachete verifică aceeași cheie înainte de descărcare. Dacă serviciul nu este disponibil, pornirea/descărcarea este refuzată (nu există bypass offline).
+- Cheia globală este păstrată local în `%LOCALAPPDATA%\NovexProjects\licenses\launcher.key`; protejează contul Windows al utilizatorului.
 - `max_devices` limitează activările înregistrate. Identificatorul local al dispozitivului este un ID persistent generat de launcher, nu o identitate hardware imposibil de falsificat; reinstalarea/ștergerea profilului poate schimba ID-ul.
 - Revocarea dispozitivului se aplică la următoarea verificare online.
 - Pentru aplicații terțe obișnuite, launcherul nu poate împiedica în mod absolut utilizatorul să deschidă direct EXE-ul instalat sau să îl copieze. Numai aplicațiile care implementează propria verificare de licență pot impune controlul în interiorul aplicației. Nu modificăm/injectăm cod în executabile terțe.
@@ -142,7 +142,7 @@ Workflow-ul Windows compilează EXE-ul și îl atașează la GitHub Release. Rep
 
 ## 6. Verificare înainte de lansare
 
-După configurare, testează cu o aplicație de probă ZIP și o licență scurtă:
+După configurare, generează o licență globală de test și testează cu o aplicație de probă ZIP:
 
 1. Catalogul apare în launcher.
 2. Cheie greșită / expirată / dezactivată este refuzată.

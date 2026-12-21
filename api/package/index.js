@@ -9,7 +9,7 @@ export default async function handler(req,res){
   const supabaseUrl=new URL(SUPABASE_URL);
   if(supabaseUrl.protocol!=="https:")return res.status(500).json({authorized:false,error:"Supabase URL must use HTTPS"});
   const base=SUPABASE_URL.replace(/\/$/,"");
-  const check=await fetch(`${base}/rest/v1/rpc/novex_verify_app_license`,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${SUPABASE_ANON_KEY}`},body:JSON.stringify({p_key:licenseKey.trim(),p_app_id:applicationId,p_device_id:deviceId,p_device_name:String(deviceName).slice(0,160)})});
+  const check=await fetch(`${base}/rest/v1/rpc/novex_verify_launcher_license`,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${SUPABASE_ANON_KEY}`},body:JSON.stringify({p_key:licenseKey.trim(),p_device_id:deviceId,p_device_name:String(deviceName).slice(0,160)})});
   if(!check.ok)return res.status(502).json({authorized:false,error:"License database unavailable"});
   const result=await check.json();
   if(result?.valid!==true)return res.status(403).json({authorized:false,reason:result?.reason||"license_invalid"});

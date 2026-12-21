@@ -78,7 +78,7 @@ public partial class MainWindow : Window
                 return;
             }
 
-            if (_apps.Count > 0 && !await VerifySavedLicensesAsync())
+            if (!await VerifySavedLicensesAsync())
             {
                 Close();
                 return;
@@ -137,103 +137,67 @@ public partial class MainWindow : Window
 
     private async Task<bool> VerifySavedLicensesAsync()
     {
-        foreach (var app in _apps)
+        var key = ReadKey("launcher");
+
+        if (!string.IsNullOrWhiteSpace(key))
         {
-            if (!_appStates.TryGetValue(app.Id, out var state) ||
-                !_keyInputs.TryGetValue(app.Id, out var input))
-                continue;
-
-            var key = ReadKey(app.Id);
-
-            if (!string.IsNullOrWhiteSpace(key))
+            try
             {
-                state.Text = "Se verifică licența salvată...";
+                if (await VerifyAsync(null, key))
+                    return true;
 
-                try
-                {
-                    if (await VerifyAsync(app, key))
-                    {
-                        input.Text = key;
-                        state.Text = "Licență validă pentru acest dispozitiv.";
-                        continue;
-                    }
-
-                    SaveKey(app.Id, string.Empty);
-                    input.Clear();
-                }
-                catch (Exception ex)
-                {
-                    WriteLog("SAVED LICENSE ERROR:\n" + ex);
-
-                    MessageBox.Show(
-                        this,
-                        "Nu am putut verifica licența salvată.\n\n" + ex.Message,
-                        "Verificare licență",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Warning
-                    );
-
-                    return false;
-                }
+                SaveKey("launcher", string.Empty);
             }
-
-            while (true)
+            catch (Exception ex)
             {
-                var enteredKey = ShowLicensePrompt(app);
-
-                if (enteredKey is null)
-                {
-                    state.Text = "Activarea este necesară pentru a continua.";
-                    return false;
-                }
-
-                state.Text = "Se verifică licența...";
-
-                try
-                {
-                    if (await VerifyAsync(app, enteredKey))
-                    {
-                        SaveKey(app.Id, enteredKey);
-                        input.Text = enteredKey;
-
-                        state.Text = "Licență activată și verificată pentru acest dispozitiv.";
-
-                        break;
-                    }
-
-                    MessageBox.Show(
-                        this,
-                        "Cheia nu este validă pentru această aplicație, este expirată sau a fost atinsă limita de dispozitive.",
-                        "Licență invalidă",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Warning
-                    );
-                }
-                catch (Exception ex)
-                {
-                    WriteLog("LICENSE VERIFICATION ERROR:\n" + ex);
-
-                    MessageBox.Show(
-                        this,
-                        ex.Message,
-                        "Eroare la verificarea licenței",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Error
-                    );
-
-                    return false;
-                }
+                WriteLog("LAUNCHER LICENSE ERROR:\n" + ex);
+                MessageBox.Show(
+                    this,
+                    "Nu am putut verifica licența launcherului. Este necesară o conexiune la internet.\n\n" + ex.Message,
+                    "Verificare licență",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning
+                );
+                return false;
             }
         }
 
-        return true;
+        while (true)
+        {
+            var enteredKey = ShowLicensePrompt();
+            if (enteredKey is null)
+                return false;
+
+            try
+            {
+                if (await VerifyAsync(null, enteredKey))
+                {
+                    SaveKey("launcher", enteredKey);
+                    return true;
+                }
+
+                MessageBox.Show(
+                    this,
+                    "Cheia nu este validă, este expirată, dezactivată sau a fost atinsă limita de dispozitive.",
+                    "Licență invalidă",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning
+                );
+            }
+            catch (Exception ex)
+            {
+                WriteLog("LAUNCHER LICENSE VERIFICATION ERROR:\n" + ex);
+                MessageBox.Show(this, ex.Message, "Eroare la verificarea licenței", MessageBoxButton.OK, MessageBoxImage.Error);
+                return false;
+            }
+        }
     }
 
-    private string? ShowLicensePrompt(NovexApp app)
+    private string? ShowLicensePrompt()
     {
         var dialog = new Window
         {
-            Title = "Activare licență · " + app.Name,
+            Title = "Activare licență Novex Projects",
             Owner = this,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Width = 500,
@@ -270,7 +234,7 @@ public partial class MainWindow : Window
 
         panel.Children.Add(new TextBlock
         {
-            Text = "Activează " + app.Name,
+            Text = "Activează Novex Projects",
             FontSize = 25,
             FontWeight = FontWeights.Bold,
             Foreground = Brush("#FFF5F5"),
@@ -279,8 +243,7 @@ public partial class MainWindow : Window
 
         panel.Children.Add(new TextBlock
         {
-            Text = "Introdu cheia emisă pentru " + app.Name +
-                   ". O verificăm securizat online și asociem licența acestui dispozitiv.",
+            Text = "Introdu cheia unică pentru launcher. O verificăm online și asociem licența acestui dispozitiv.",
             TextWrapping = TextWrapping.Wrap,
             Foreground = Brush("#D9B6BF"),
             Margin = new Thickness(0, 0, 0, 14)
@@ -433,8 +396,8 @@ public partial class MainWindow : Window
                 Width = 260,
                 Height = 32,
                 Padding = new Thickness(8, 5, 8, 5),
-                ToolTip = "Cheia de licență pentru această aplicație",
-                Text = ReadKey(app.Id)
+                ToolTip = "Licența globală Novex Projects",
+                Text = ReadKey("launcher")
             };
 
             _keyInputs[app.Id] = key;
@@ -447,7 +410,7 @@ public partial class MainWindow : Window
 
             info.Children.Add(new TextBlock
             {
-                Text = "LICENȚĂ INDIVIDUALĂ",
+                Text = "LICENȚĂ GLOBALĂ NOVEX PROJECTS",
                 FontSize = 10,
                 Foreground = Brush("#C8A6AF"),
                 Margin = new Thickness(0, 3, 0, 4)
@@ -491,7 +454,7 @@ public partial class MainWindow : Window
             forget.Click += (_, _) =>
             {
                 key.Clear();
-                SaveKey(app.Id, "");
+                SaveKey("launcher", "");
                 state.Text = "Cheia locală a fost ștearsă.";
             };
 
@@ -543,7 +506,7 @@ public partial class MainWindow : Window
                 return;
             }
 
-            SaveKey(app.Id, key);
+            SaveKey("launcher", key);
 
             var dir = InstallDir(app);
             var marker = Path.Combine(dir, ".nova-version");
@@ -631,14 +594,13 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task<bool> VerifyAsync(NovexApp app, string key)
+    private async Task<bool> VerifyAsync(NovexApp? app, string key)
     {
         using var response = await Http.PostAsJsonAsync(
-            $"{BaseUrl}/api/license/verify",
+            $"{BaseUrl}/api/license/verify-launcher",
             new
             {
                 licenseKey = key,
-                applicationId = app.Id,
                 deviceId = _deviceId,
                 deviceName = Environment.MachineName
             }
@@ -847,7 +809,7 @@ public partial class MainWindow : Window
 
     private string KeyFile(string id)
     {
-        return Path.Combine(_root, "licenses", id + ".key");
+        return Path.Combine(_root, "licenses", "launcher.key");
     }
 
     private string ReadKey(string id)
