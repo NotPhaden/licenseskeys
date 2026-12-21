@@ -1,5 +1,17 @@
 # Novex Projects
 
+## Dacă nu știi unde este API-ul
+
+Nu trebuie să găsești separat un API. După ce proiectul este publicat în Vercel, Vercel îi atribuie un domeniu, de forma `https://numele-proiectului.vercel.app`. Acela este domeniul API-ului.
+
+1. Intră în Vercel și deschide proiectul Novex Projects.
+2. Apasă **Deployments**, apoi deschide ultimul deployment reușit.
+3. Apasă **Visit** sau copiază domeniul afișat sus. Nu copia `/api/catalog`; ai nevoie doar de domeniu.
+4. Adaugă domeniul ca variabilă `VERCEL_URL` în GitHub → Settings → Secrets and variables → Actions → Variables, apoi publică un tag nou pentru a genera launcherul cu domeniul corect.
+
+După publicare, catalogul va fi la `https://DOMENIU-VERCEL/api/catalog`. Nu trimite nimănui valorile cheilor Supabase. Dacă nu ai încă un proiect Vercel, urmează secțiunea Vercel de mai jos.
+
+
 Launcher WPF pentru Windows x64 + panou web de administrare + Supabase. Aplicațiile sunt instalate și rulate pe PC-ul fiecărui utilizator. Fiecare aplicație are propria licență, iar activarea este înregistrată per dispozitiv.
 
 ## Ce include
