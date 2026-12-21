@@ -1,4 +1,4 @@
-﻿
+
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
@@ -38,12 +38,17 @@ public partial class MainWindow : Window
 
     private List<NovexApp> _apps = new();
     private bool _catalogLoaded;
+    private string _language = "ro";
+    private string LanguageFile => Path.Combine(_root, "language.txt");
+    private bool IsEnglish => _language == "en";
+    private string Tr(string ro, string en) => IsEnglish ? en : ro;
 
     public MainWindow()
     {
         InitializeComponent();
 
         Directory.CreateDirectory(_root);
+        _language = File.Exists(LanguageFile) ? (File.ReadAllText(LanguageFile).Trim() == "en" ? "en" : "ro") : "";
 
         // HWID determinist: derivat din Windows MachineGuid și numele mașinii,
         // apoi hash-uit. Nu trimitem identificatorul brut către server.
@@ -56,13 +61,20 @@ public partial class MainWindow : Window
         {
             Hide();
 
+            if (string.IsNullOrWhiteSpace(_language))
+            {
+                _language = ShowLanguagePicker();
+                if (string.IsNullOrWhiteSpace(_language)) { Close(); return; }
+                SaveLanguage();
+            }
+            ApplyLanguage();
             await LoadCatalogAsync();
 
             if (!_catalogLoaded)
             {
                 MessageBox.Show(
-                    "Novex Projects nu s-a putut conecta la server. Verifică internetul și încearcă din nou.\n\n" + Footer.Text,
-                    "Conexiune indisponibilă",
+                    Tr("Novex Projects nu s-a putut conecta la server. Verifică internetul și încearcă din nou.\n\n", "Novex Projects could not connect to the server. Check your internet connection and try again.\n\n") + Footer.Text,
+                    Tr("Conexiune indisponibilă", "Connection unavailable"),
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning
                 );
@@ -80,6 +92,38 @@ public partial class MainWindow : Window
             ShowInTaskbar = true;
             Show();
         };
+    }
+
+    private void SaveLanguage() => File.WriteAllText(LanguageFile, _language);
+
+    private void ApplyLanguage()
+    {
+        NavigationHeading.Text = Tr("NAVIGARE", "NAVIGATION");
+        ProductsNav.Content = Tr("▣    Produse", "▣    Products");
+        UpdatesNav.Content = Tr("◉    Actualizări", "◉    Updates");
+        ReloadButton.Content = Tr("↻  Reîncarcă", "↻  Refresh");
+        PageHeading.Text = Tr("BIBLIOTECA DE PRODUSE", "PRODUCT LIBRARY");
+        PageSubtitle.Text = Tr("Descoperă și gestionează aplicațiile tale", "Discover and manage your applications");
+        AvailableHeading.Text = Tr("APLICAȚII DISPONIBILE", "AVAILABLE PRODUCTS");
+        SettingsNav.Content = Tr("⚙    Setări", "⚙    Settings");
+        Footer.Text = Tr("Licența este verificată online la instalare și pornire.", "License is verified online during installation and launch.");
+        if (_catalogLoaded) CatalogStatus.Text = _apps.Count == 0 ? Tr("Momentan nu există aplicații publicate.", "No applications are currently published.") : Tr($"{_apps.Count} aplicații în bibliotecă.", $"{_apps.Count} applications in library.");
+    }
+
+    private string ShowLanguagePicker()
+    {
+        var dialog = new Window { Title = "Novex Projects · Language", Width = 430, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterScreen, ResizeMode = ResizeMode.NoResize, WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, ShowInTaskbar = false };
+        var panel = new StackPanel { Margin = new Thickness(28) };
+        panel.Children.Add(new TextBlock { Text = "NOVEX PROJECTS", Foreground = Brush("#E45A6B"), FontSize = 11, FontWeight = FontWeights.Bold, Margin = new Thickness(0,0,0,10) });
+        panel.Children.Add(new TextBlock { Text = "Select language / Selectați limba", Foreground = Brushes.White, FontSize = 22, FontWeight = FontWeights.Bold, Margin = new Thickness(0,0,0,18) });
+        var result = "ro";
+        var ro = new Button { Content = "🇷🇴   Română", Margin = new Thickness(0,0,0,10), HorizontalContentAlignment = HorizontalAlignment.Left };
+        var en = new Button { Content = "🇬🇧   English", Background = Brush("#7E1D2D"), HorizontalContentAlignment = HorizontalAlignment.Left };
+        ro.Click += (_, _) => { result = "ro"; dialog.DialogResult = true; };
+        en.Click += (_, _) => { result = "en"; dialog.DialogResult = true; };
+        panel.Children.Add(ro); panel.Children.Add(en);
+        dialog.Content = new Border { Background = Brush("#111015"), BorderBrush = Brush("#71303D"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(18), Padding = new Thickness(24), Child = panel };
+        return dialog.ShowDialog() == true ? result : "";
     }
 
     private static string GetHardwareFingerprint()
@@ -123,7 +167,7 @@ public partial class MainWindow : Window
 
     private async Task LoadCatalogAsync()
     {
-        CatalogStatus.Text = "Se încarcă biblioteca…";
+        CatalogStatus.Text = Tr("Se încarcă biblioteca…", "Loading product library…");
 
         try
         {
@@ -145,7 +189,7 @@ public partial class MainWindow : Window
         {
             WriteLog("CATALOG ERROR:\n" + ex);
 
-            CatalogStatus.Text = "Nu s-a putut încărca biblioteca.";
+            CatalogStatus.Text = Tr("Nu s-a putut încărca biblioteca.", "Could not load product library.");
             Footer.Text = ex.Message;
         }
     }
@@ -212,7 +256,7 @@ public partial class MainWindow : Window
     {
         var dialog = new Window
         {
-            Title = "Activare licență Novex Projects",
+            Title = Tr("Activare licență Novex Projects", "Novex Projects License Activation"),
             Owner = this,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Width = 500,
@@ -249,7 +293,7 @@ public partial class MainWindow : Window
 
         panel.Children.Add(new TextBlock
         {
-            Text = "Activează Novex Projects",
+            Text = Tr("Activează Novex Projects", "Activate Novex Projects"),
             FontSize = 25,
             FontWeight = FontWeights.Bold,
             Foreground = Brush("#FFF5F5"),
@@ -258,7 +302,7 @@ public partial class MainWindow : Window
 
         panel.Children.Add(new TextBlock
         {
-            Text = "Introdu cheia unică pentru launcher. O verificăm online și asociem licența acestui dispozitiv.",
+            Text = Tr("Introdu cheia unică pentru launcher. O verificăm online și asociem licența acestui dispozitiv.", "Enter your launcher license key. We will verify it online and bind the license to this device."),
             TextWrapping = TextWrapping.Wrap,
             Foreground = Brush("#D9B6BF"),
             Margin = new Thickness(0, 0, 0, 14)
@@ -283,7 +327,7 @@ public partial class MainWindow : Window
 
         var cancel = new Button
         {
-            Content = "Mai târziu",
+            Content = Tr("Mai târziu", "Later"),
             Padding = new Thickness(14, 8, 14, 8),
             Margin = new Thickness(0, 0, 8, 0),
             Background = Brush("#44313D")
@@ -293,7 +337,7 @@ public partial class MainWindow : Window
 
         var activate = new Button
         {
-            Content = "Verifică licența",
+            Content = Tr("Verifică licența", "Verify License"),
             Padding = new Thickness(14, 8, 14, 8),
             Background = Brush("#D9364E")
         };
@@ -302,7 +346,7 @@ public partial class MainWindow : Window
         {
             if (string.IsNullOrWhiteSpace(keyBox.Text))
             {
-                MessageBox.Show(dialog, "Introdu cheia de licență.");
+                MessageBox.Show(dialog, Tr("Introdu cheia de licență.", "Please enter your license key."));
                 return;
             }
 
@@ -315,7 +359,7 @@ public partial class MainWindow : Window
 
         panel.Children.Add(new TextBlock
         {
-            Text = "ACTIVARE SECURIZATĂ · NOVEX PROJECTS",
+            Text = Tr("ACTIVARE SECURIZATĂ · NOVEX PROJECTS", "SECURE ACTIVATION · NOVEX PROJECTS"),
             FontSize = 10,
             FontWeight = FontWeights.SemiBold,
             Foreground = Brush("#8F7D89"),
@@ -398,9 +442,9 @@ public partial class MainWindow : Window
             {
                 Text = installed
                     ? installedVersion == app.Version
-                        ? "Instalată · actualizată"
-                        : $"Instalată · versiunea {installedVersion} (actualizare disponibilă)"
-                    : "Necesită licență și instalare",
+                        ? Tr("Instalată · actualizată", "Installed · up to date")
+                        : Tr($"Instalată · versiunea {installedVersion} (actualizare disponibilă)", $"Installed · version {installedVersion} (update available)")
+                    : Tr("Necesită licență și instalare", "License and installation required"),
 
                 Foreground = Brush("#FF9BA8"),
                 Margin = new Thickness(0, 9, 0, 7)
@@ -411,7 +455,7 @@ public partial class MainWindow : Window
                 Width = 260,
                 Height = 32,
                 Padding = new Thickness(8, 5, 8, 5),
-                ToolTip = "Licența globală Novex Projects",
+                ToolTip = Tr("Licența globală Novex Projects", "Novex Projects global license"),
                 Text = ReadKey("launcher")
             };
 
@@ -425,7 +469,7 @@ public partial class MainWindow : Window
 
             info.Children.Add(new TextBlock
             {
-                Text = "LICENȚĂ GLOBALĂ NOVEX PROJECTS",
+                Text = Tr("LICENȚĂ GLOBALĂ NOVEX PROJECTS", "NOVEX PROJECTS GLOBAL LICENSE"),
                 FontSize = 10,
                 Foreground = Brush("#C8A6AF"),
                 Margin = new Thickness(0, 3, 0, 4)
@@ -446,8 +490,8 @@ public partial class MainWindow : Window
             var go = new Button
             {
                 Content = installed && installedVersion == app.Version
-                    ? "PORNEȘTE"
-                    : installed ? "ACTUALIZEAZĂ" : "INSTALEAZĂ",
+                    ? Tr("PORNEȘTE", "LAUNCH")
+                    : installed ? Tr("ACTUALIZEAZĂ", "UPDATE") : Tr("INSTALEAZĂ", "INSTALL"),
 
                 Padding = new Thickness(15, 10, 15, 10),
                 MinWidth = 120,
@@ -459,7 +503,7 @@ public partial class MainWindow : Window
 
             var forget = new Button
             {
-                Content = "Șterge cheia",
+                Content = Tr("Șterge cheia", "Clear key"),
                 Background = Brush("#412B35"),
                 Margin = new Thickness(0, 8, 0, 0),
                 Padding = new Thickness(8, 7, 8, 7),
@@ -470,7 +514,7 @@ public partial class MainWindow : Window
             {
                 key.Clear();
                 SaveKey("launcher", "");
-                state.Text = "Cheia locală a fost ștearsă.";
+                state.Text = Tr("Cheia locală a fost ștearsă.", "The local key was cleared.");
             };
 
             actions.Children.Add(go);
@@ -500,7 +544,7 @@ public partial class MainWindow : Window
 
         if (key.Length == 0)
         {
-            state.Text = "Introdu cheia de licență emisă pentru această aplicație.";
+            state.Text = Tr("Introdu cheia de licență emisă pentru această aplicație.", "Enter the license key issued for this application.");
             return;
         }
 
@@ -509,15 +553,15 @@ public partial class MainWindow : Window
         _busy[app.Id] = true;
 
         button.IsEnabled = false;
-        button.Content = "SE VERIFICĂ…";
+        button.Content = Tr("SE VERIFICĂ…", "VERIFYING…");
 
         try
         {
-            state.Text = "Se verifică licența...";
+            state.Text = Tr("Se verifică licența...", "Verifying license...");
 
             if (!await VerifyAsync(app, key))
             {
-                state.Text = "Licență invalidă, expirată sau revocată.";
+                state.Text = Tr("Licență invalidă, expirată sau revocată.", "License is invalid, expired, or revoked.");
                 return;
             }
 
@@ -545,11 +589,11 @@ public partial class MainWindow : Window
                 }
             }
 
-            state.Text = "Se verifică din nou licența...";
+            state.Text = Tr("Se verifică din nou licența...", "Rechecking license...");
 
             if (!await VerifyAsync(app, key))
             {
-                state.Text = "Licența nu mai este validă. Aplicația nu a fost pornită.";
+                state.Text = Tr("Licența nu mai este validă. Aplicația nu a fost pornită.", "The license is no longer valid. The application was not launched.");
                 return;
             }
 
@@ -570,7 +614,7 @@ public partial class MainWindow : Window
                 UseShellExecute = true
             });
 
-            state.Text = "Aplicație pornită. Licență verificată.";
+            state.Text = Tr("Aplicație pornită. Licență verificată.", "Application launched. License verified.");
         }
         catch (Exception ex)
         {
@@ -604,8 +648,8 @@ public partial class MainWindow : Window
             var marker = Path.Combine(InstallDir(app), ".nova-version");
 
             button.Content = File.Exists(marker)
-                ? "PORNEȘTE / ACTUALIZEAZĂ"
-                : "INSTALEAZĂ";
+                ? Tr("PORNEȘTE / ACTUALIZEAZĂ", "LAUNCH / UPDATE")
+                : Tr("INSTALEAZĂ", "INSTALL");
         }
     }
 
@@ -887,13 +931,14 @@ public partial class MainWindow : Window
 
     private void Home_Click(object sender, RoutedEventArgs e)
     {
-        CatalogStatus.Text = $"Products · {_apps.Count} aplicații publicate.";
+        ApplyLanguage();
+        CatalogStatus.Text = Tr($"Products · {_apps.Count} aplicații publicate.", $"Products · {_apps.Count} published applications.");
         RenderApps();
     }
 
     private async void Library_Click(object sender, RoutedEventArgs e)
     {
-        CatalogStatus.Text = "Se încarcă noutățile…";
+        CatalogStatus.Text = Tr("Se încarcă noutățile…", "Loading updates…");
         AppsPanel.Children.Clear();
         try
         {
@@ -946,14 +991,22 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            CatalogStatus.Text = "Nu am putut încărca Updates.";
+            CatalogStatus.Text = Tr("Nu am putut încărca Updates.", "Could not load updates.");
             Footer.Text = ex.Message;
         }
     }
 
     private void Settings_Click(object sender, RoutedEventArgs e)
     {
-        CatalogStatus.Text = "Settings · Licențele și identificatorul dispozitivului sunt gestionate securizat local.";
+        AppsPanel.Children.Clear();
+        CatalogStatus.Text = Tr("Setări", "Settings");
+        var panel = new StackPanel { Margin = new Thickness(4, 8, 4, 0) };
+        panel.Children.Add(new TextBlock { Text = Tr("Limbă / Language", "Language / Limbă"), FontSize = 18, FontWeight = FontWeights.Bold, Foreground = Brushes.White, Margin = new Thickness(0,0,0,12) });
+        var languageButton = new Button { Content = Tr("Schimbă limba: Română / English", "Change language: English / Română"), HorizontalAlignment = HorizontalAlignment.Left, Background = Brush("#C9283E") };
+        languageButton.Click += (_, _) => { var selected = ShowLanguagePicker(); if (!string.IsNullOrWhiteSpace(selected)) { _language = selected; SaveLanguage(); ApplyLanguage(); Home_Click(this, new RoutedEventArgs()); } };
+        panel.Children.Add(languageButton);
+        panel.Children.Add(new TextBlock { Text = Tr("Preferința este salvată pe acest dispozitiv. Licențele și identificatorul dispozitivului sunt gestionate securizat local.", "Your preference is saved on this device. Licenses and the device identifier are managed securely on this device."), Foreground = Brush("#A9A1A5"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,16,0,0) });
+        AppsPanel.Children.Add(panel);
     }
 
     private sealed class CatalogResponse

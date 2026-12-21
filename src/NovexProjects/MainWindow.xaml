@@ -9,7 +9,7 @@
         <SolidColorBrush x:Key="MutedBrush" Color="#8790A3"/>
         <Style TargetType="Button">
             <Setter Property="Foreground" Value="#F4F6FC"/>
-            <Setter Property="Background" Value="#2948C7"/>
+            <Setter Property="Background" Value="#C9283E"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Padding" Value="16,10"/>
             <Setter Property="FontSize" Value="12"/>
@@ -33,8 +33,8 @@
         <Style TargetType="TextBox">
             <Setter Property="Background" Value="#0B0D12"/>
             <Setter Property="Foreground" Value="#FFF7F8"/>
-            <Setter Property="CaretBrush" Value="#6F8CFF"/>
-            <Setter Property="BorderBrush" Value="#283044"/>
+            <Setter Property="CaretBrush" Value="#E43B55"/>
+            <Setter Property="BorderBrush" Value="#59303A"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="10,7"/>
             <Setter Property="FontSize" Value="13"/>
@@ -71,12 +71,13 @@
                         </Border>
                         <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="NOVEX" FontSize="20" FontWeight="Bold"/>
-                            <TextBlock Text="PROJECTS" FontSize="10" Foreground="#9DB0FF" FontWeight="SemiBold"/>
+                            <TextBlock Text="PROJECTS" FontSize="10" Foreground="#E45A6B" FontWeight="SemiBold"/>
                         </StackPanel>
                     </StackPanel>
-                    <TextBlock Text="NAVIGARE" Foreground="#788297" FontSize="10" FontWeight="Bold" Margin="4,0,0,12"/>
-                    <Button Content="▣    Products" HorizontalContentAlignment="Left" Click="Home_Click"/>
-                    <Button Content="◉    Updates" HorizontalContentAlignment="Left" Background="#1B2442" Margin="0,9,0,0" Click="Library_Click"/>
+                    <TextBlock x:Name="NavigationHeading" Text="NAVIGATION" Foreground="#788297" FontSize="10" FontWeight="Bold" Margin="4,0,0,12"/>
+                    <Button x:Name="ProductsNav" Content="▣    Products" HorizontalContentAlignment="Left" Click="Home_Click"/>
+                    <Button x:Name="UpdatesNav" Content="◉    Updates" HorizontalContentAlignment="Left" Background="#24151B" Margin="0,9,0,0" Click="Library_Click"/>
+                    <Button x:Name="SettingsNav" Content="⚙    Settings" HorizontalContentAlignment="Left" Background="#24151B" Margin="0,9,0,0" Click="Settings_Click"/>
                 </StackPanel>
                 <StackPanel Grid.Row="2">
                     <Border Height="1" Background="#202634" Margin="0,0,0,16"/>
@@ -90,10 +91,10 @@
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <DockPanel Margin="0,0,0,22">
                 <StackPanel>
-                    <TextBlock Text="BIBLIOTECA DE APLICAȚII" Foreground="#C7D0E8" FontWeight="Bold" FontSize="12"/>
-                    <TextBlock Text="Descoperă și gestionează aplicațiile tale" Foreground="#788297" FontSize="11" Margin="0,4,0,0"/>
+                    <TextBlock x:Name="PageHeading" Text="PRODUCT LIBRARY" Foreground="#C7D0E8" FontWeight="Bold" FontSize="12"/>
+                    <TextBlock x:Name="PageSubtitle" Text="Discover and manage your applications" Foreground="#788297" FontSize="11" Margin="0,4,0,0"/>
                 </StackPanel>
-                <Button DockPanel.Dock="Right" Content="↻  Reîncarcă" Padding="17,9" Click="Reload_Click"/>
+                <Button x:Name="ReloadButton" DockPanel.Dock="Right" Content="↻  Refresh" Padding="17,9" Click="Reload_Click"/>
             </DockPanel>
 
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
@@ -103,8 +104,8 @@
                             <Grid.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                                     <GradientStop Color="#07090E" Offset="0"/>
-                                    <GradientStop Color="#111A38" Offset="0.56"/>
-                                    <GradientStop Color="#243FAD" Offset="1"/>
+                                    <GradientStop Color="#1A0B10" Offset="0.56"/>
+                                    <GradientStop Color="#6F1728" Offset="1"/>
                                 </LinearGradientBrush>
                             </Grid.Background>
                             <Canvas IsHitTestVisible="False">
@@ -113,24 +114,23 @@
                                 <Ellipse Canvas.Right="65" Canvas.Top="12" Width="95" Height="95" Stroke="#22FFFFFF" StrokeThickness="1"/>
                             </Canvas>
                             <StackPanel VerticalAlignment="Center" Margin="34,0">
-                                <TextBlock Text="✦  YOUR SOFTWARE HUB" Foreground="#C9D5FF" FontSize="10" FontWeight="Bold"/>
+                                <TextBlock Text="NOVEX PROJECTS" Foreground="#F08A98" FontSize="11" FontWeight="Bold"/>
                                 <TextBlock Text="Novex Projects" FontSize="40" FontWeight="Bold" Margin="0,8,0,3"/>
-                                <TextBlock Text="Toate aplicațiile tale. Într-un singur loc." Foreground="#DDE4FF" FontSize="15"/>
                             </StackPanel>
                         </Grid>
                     </Border>
 
                     <StackPanel Orientation="Horizontal" Margin="3,25,0,10">
-                        <TextBlock Text="APLICAȚII DISPONIBILE" Foreground="#C7D0E8" FontSize="11" FontWeight="Bold"/>
+                        <TextBlock x:Name="AvailableHeading" Text="AVAILABLE PRODUCTS" Foreground="#C7D0E8" FontSize="11" FontWeight="Bold"/>
                         <Border Background="#34232D" CornerRadius="8" Padding="8,3" Margin="10,-4,0,0">
-                            <TextBlock Text="CATALOG" Foreground="#F0A5B2" FontSize="9" FontWeight="Bold"/>
+                            <TextBlock Text="CATALOG" Foreground="#F08A98" FontSize="9" FontWeight="Bold"/>
                         </Border>
                     </StackPanel>
-                    <TextBlock x:Name="CatalogStatus" Text="Se încarcă biblioteca…" Foreground="#BDAAB4" Margin="3,0,0,14"/>
+                    <TextBlock x:Name="CatalogStatus" Text="Loading library…" Foreground="#BDAAB4" Margin="3,0,0,14"/>
                     <StackPanel x:Name="AppsPanel"/>
                 </StackPanel>
             </ScrollViewer>
-            <TextBlock x:Name="Footer" Grid.Row="2" Text="Licența este verificată online la instalare și pornire." Foreground="#788297" FontSize="10" TextWrapping="Wrap" Margin="2,14,0,0"/>
+            <TextBlock x:Name="Footer" Grid.Row="2" Text="License is verified online during installation and launch." Foreground="#788297" FontSize="10" TextWrapping="Wrap" Margin="2,14,0,0"/>
         </Grid>
         </Grid>
     </Grid>
