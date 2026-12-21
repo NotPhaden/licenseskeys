@@ -910,12 +910,68 @@ public partial class MainWindow : Window
 
     private void Home_Click(object sender, RoutedEventArgs e)
     {
-        CatalogStatus.Text = "Bine ai venit în Novex Projects.";
+        CatalogStatus.Text = $"Products · {_apps.Count} aplicații publicate.";
+        RenderApps();
     }
 
-    private void Library_Click(object sender, RoutedEventArgs e)
+    private async void Library_Click(object sender, RoutedEventArgs e)
     {
-        CatalogStatus.Text = $"Products: {_apps.Count} aplicații publicate.";
+        CatalogStatus.Text = "Se încarcă noutățile…";
+        AppsPanel.Children.Clear();
+        try
+        {
+            var result = await Http.GetFromJsonAsync<CatalogResponse>($"{BaseUrl}/api/catalog");
+            var updates = result?.Updates ?? new List<NovexUpdate>();
+            if (updates.Count == 0)
+            {
+                CatalogStatus.Text = "Updates · Nu există noutăți publicate momentan.";
+                return;
+            }
+
+            CatalogStatus.Text = $"Updates · {updates.Count} noutăți publicate";
+            foreach (var update in updates)
+            {
+                var card = new Border
+                {
+                    Background = new SolidColorBrush(Color.FromRgb(17, 20, 27)),
+                    BorderBrush = new SolidColorBrush(Color.FromRgb(40, 48, 68)),
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(12),
+                    Padding = new Thickness(18),
+                    Margin = new Thickness(0, 0, 0, 12)
+                };
+                var content = new StackPanel();
+                var heading = new TextBlock
+                {
+                    Text = $"{update.Title}  ·  v{update.Version}",
+                    FontSize = 17,
+                    FontWeight = FontWeights.Bold,
+                    Foreground = Brushes.White
+                };
+                var meta = new TextBlock
+                {
+                    Text = $"{update.Kind}  ·  {update.PublishedAt:dd.MM.yyyy}",
+                    Foreground = new SolidColorBrush(Color.FromRgb(157, 176, 255)),
+                    Margin = new Thickness(0, 5, 0, 10)
+                };
+                var body = new TextBlock
+                {
+                    Text = update.Body,
+                    Foreground = new SolidColorBrush(Color.FromRgb(199, 208, 232)),
+                    TextWrapping = TextWrapping.Wrap
+                };
+                content.Children.Add(heading);
+                content.Children.Add(meta);
+                content.Children.Add(body);
+                card.Child = content;
+                AppsPanel.Children.Add(card);
+            }
+        }
+        catch (Exception ex)
+        {
+            CatalogStatus.Text = "Nu am putut încărca Updates.";
+            Footer.Text = ex.Message;
+        }
     }
 
     private void Settings_Click(object sender, RoutedEventArgs e)
@@ -926,6 +982,15 @@ public partial class MainWindow : Window
     private sealed class CatalogResponse
     {
         public List<NovexApp> Applications { get; set; } = new();
+    }
+
+    private sealed class NovexUpdate
+    {
+        public string Title { get; set; } = "";
+        public string Version { get; set; } = "";
+        public string Kind { get; set; } = "Update";
+        public string Body { get; set; } = "";
+        public DateTime PublishedAt { get; set; } = DateTime.UtcNow;
     }
 
     private sealed class VerifyResult

@@ -100,3 +100,30 @@ create policy novex_installer_admin_update on storage.objects for update to auth
 drop policy if exists novex_installer_admin_delete on storage.objects;
 create policy novex_installer_admin_delete on storage.objects for delete to authenticated
  using (bucket_id='novex-installers' and public.novex_is_admin());
+
+-- Public launcher changelog / updates managed from the admin panel.
+create table if not exists public.novex_updates (
+ id uuid primary key default gen_random_uuid(),
+ title text not null check (length(title) between 1 and 160),
+ version text not null default '1.0.0',
+ kind text not null default 'Update',
+ body text not null,
+ published boolean not null default false,
+ published_at timestamptz not null default now(),
+ created_at timestamptz not null default now()
+);
+alter table public.novex_updates enable row level security;
+drop policy if exists novex_updates_admin on public.novex_updates;
+create policy novex_updates_admin on public.novex_updates for all to authenticated
+ using (public.novex_is_admin()) with check (public.novex_is_admin());
+grant select,insert,update,delete on public.novex_updates to authenticated;
+revoke all on public.novex_updates from anon;
+
+create or replace function public.novex_public_catalog() returns jsonb language sql stable security definer set search_path = '' as $$
+ select jsonb_build_object(
+  'applications', coalesce((select jsonb_agg(jsonb_build_object('id',id,'slug',slug,'name',name,'description',description,'version',version,'executable',executable,'sha256',sha256,'icon_url',icon_url,'category',category) order by category,name) from public.novex_apps where published=true),'[]'::jsonb),
+  'updates', coalesce((select jsonb_agg(jsonb_build_object('id',id,'title',title,'version',version,'kind',kind,'body',body,'published_at',published_at) order by published_at desc) from public.novex_updates where published=true),'[]'::jsonb)
+ );
+$$;
+revoke all on function public.novex_public_catalog() from public;
+grant execute on function public.novex_public_catalog() to anon,authenticated;

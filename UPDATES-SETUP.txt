@@ -1,0 +1,8 @@
+NOVEX PROJECTS - UPDATE INTEGRATION
+1) Deploy updated public/admin/index.html and api/catalog/index.js to Vercel.
+2) In Supabase SQL Editor, run database/setup.sql (or run the added novex_updates table and novex_public_catalog function migration if setup was already applied).
+3) Open Admin > Updates, create a changelog entry and mark it published.
+4) Launcher Updates button fetches /api/catalog and displays published entries.
+5) Build launcher on Windows with .NET 8: cd src/NovexProjects && dotnet publish -c Release.
+
+Note: This archive contains source files, not a freshly compiled Windows executable. Existing build output was excluded.
