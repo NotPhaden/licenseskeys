@@ -38,20 +38,24 @@ export default async function handler(req, res) {
 
     const catalog = await response.json();
 
-    if (
-      !catalog ||
-      typeof catalog !== "object" ||
-      !Array.isArray(catalog.applications) ||
-      !Array.isArray(catalog.updates)
-    ) {
+    // Compatibilitate cu formatul actual Supabase
+    const applications = Array.isArray(catalog)
+      ? catalog
+      : catalog?.applications;
+
+    const updates = Array.isArray(catalog?.updates)
+      ? catalog.updates
+      : [];
+
+    if (!Array.isArray(applications)) {
       return res.status(502).json({
         error: "Invalid catalog format"
       });
     }
 
     return res.status(200).json({
-      applications: catalog.applications,
-      updates: catalog.updates
+      applications,
+      updates
     });
 
   } catch (error) {
