@@ -13,6 +13,7 @@ using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace NovaLauncher;
 
@@ -33,6 +34,12 @@ public partial class MainWindow : Window
     private readonly string _deviceId;
 
     private readonly Dictionary<string, bool> _busy = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<Process> _licensedProcesses = new();
+    private readonly DispatcherTimer _licenseTimer = new();
+    private bool _licenseCheckRunning;
+    private bool _licenseShutdownStarted;
+    private int _licenseCheckFailures;
+    private DateTime _lastSuccessfulLicenseCheckUtc = DateTime.MinValue;
     private readonly Dictionary<string, TextBox> _keyInputs = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, TextBlock> _appStates = new(StringComparer.OrdinalIgnoreCase);
 
@@ -88,6 +95,9 @@ public partial class MainWindow : Window
                 Close();
                 return;
             }
+
+            _lastSuccessfulLicenseCheckUtc = DateTime.UtcNow;
+            StartLicenseMonitoring();
 
             ShowInTaskbar = true;
             Show();
@@ -607,12 +617,22 @@ public partial class MainWindow : Window
                 );
             }
 
-            Process.Start(new ProcessStartInfo
+            var launchedProcess = Process.Start(new ProcessStartInfo
             {
                 FileName = exe,
                 WorkingDirectory = Path.GetDirectoryName(exe)!,
-                UseShellExecute = true
+                UseShellExecute = false
             });
+
+            if (launchedProcess is not null)
+            {
+                _licensedProcesses.RemoveAll(p =>
+                {
+                    try { return p.HasExited; }
+                    catch { return true; }
+                });
+                _licensedProcesses.Add(launchedProcess);
+            }
 
             state.Text = Tr("Aplicație pornită. Licență verificată.", "Application launched. License verified.");
         }
@@ -651,6 +671,92 @@ public partial class MainWindow : Window
                 ? Tr("PORNEȘTE / ACTUALIZEAZĂ", "LAUNCH / UPDATE")
                 : Tr("INSTALEAZĂ", "INSTALL");
         }
+    }
+
+    private void StartLicenseMonitoring()
+    {
+        _licenseTimer.Interval = TimeSpan.FromSeconds(60);
+        _licenseTimer.Tick += async (_, _) => await CheckLicenseWhileRunningAsync();
+        _licenseTimer.Start();
+    }
+
+    private async Task CheckLicenseWhileRunningAsync()
+    {
+        if (_licenseCheckRunning || _licenseShutdownStarted)
+            return;
+
+        _licenseCheckRunning = true;
+        try
+        {
+            var key = ReadKey("launcher");
+            if (string.IsNullOrWhiteSpace(key) || !await VerifyAsync(null, key))
+            {
+                await ShutdownForInvalidLicenseAsync();
+                return;
+            }
+
+            _licenseCheckFailures = 0;
+            _lastSuccessfulLicenseCheckUtc = DateTime.UtcNow;
+        }
+        catch (Exception ex)
+        {
+            _licenseCheckFailures++;
+            WriteLog("PERIODIC LICENSE CHECK ERROR (" + _licenseCheckFailures + "):\\n" + ex);
+
+            // O întrerupere temporară de internet nu revocă licența.
+            // După 5 minute fără nicio verificare reușită, închidem aplicațiile protejate.
+            if (DateTime.UtcNow - _lastSuccessfulLicenseCheckUtc >= TimeSpan.FromMinutes(5))
+                await ShutdownForInvalidLicenseAsync(
+                    Tr("Nu am putut confirma licența online timp de 5 minute.", "The license could not be confirmed online for 5 minutes.")
+                );
+        }
+        finally
+        {
+            _licenseCheckRunning = false;
+        }
+    }
+
+    private async Task ShutdownForInvalidLicenseAsync(string? reason = null)
+    {
+        if (_licenseShutdownStarted)
+            return;
+
+        _licenseShutdownStarted = true;
+        _licenseTimer.Stop();
+
+        foreach (var process in _licensedProcesses.ToArray())
+        {
+            try
+            {
+                if (!process.HasExited)
+                    process.Kill(entireProcessTree: true);
+            }
+            catch (Exception ex)
+            {
+                WriteLog("PROCESS SHUTDOWN ERROR:\\n" + ex);
+            }
+            finally
+            {
+                process.Dispose();
+            }
+        }
+        _licensedProcesses.Clear();
+
+        SaveKey("launcher", string.Empty);
+
+        MessageBox.Show(
+            this,
+            reason ?? Tr(
+                "Licența Novex Projects a expirat, a fost ștearsă sau dezactivată. Aplicațiile protejate, inclusiv Spoofer.exe, au fost oprite. Launcherul se va închide.",
+                "The Novex Projects license has expired, been deleted, or disabled. Protected applications, including Spoofer.exe, have been stopped. The launcher will now close."
+            ),
+            Tr("Licență invalidă", "Invalid license"),
+            MessageBoxButton.OK,
+            MessageBoxImage.Warning
+        );
+
+        Close();
+        await Task.CompletedTask;
     }
 
     private async Task<bool> VerifyAsync(NovexApp? app, string key)
