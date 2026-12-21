@@ -1,3 +1,4 @@
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
 
@@ -7,19 +8,11 @@ export default async function handler(req, res) {
   }
 
   const { SUPABASE_URL, SUPABASE_ANON_KEY } = process.env;
+
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     return res.status(500).json({
-      error: "Catalog service is not configured",
-      setup: "Add SUPABASE_URL and SUPABASE_ANON_KEY in Vercel Environment Variables, then redeploy."
+      error: "Catalog service is not configured"
     });
-  }
-
-  let supabase;
-  try {
-    supabase = new URL(SUPABASE_URL);
-    if (supabase.protocol !== "https:") throw new Error("HTTPS required");
-  } catch {
-    return res.status(500).json({ error: "SUPABASE_URL must be a valid HTTPS URL" });
   }
 
   try {
@@ -37,21 +30,35 @@ export default async function handler(req, res) {
     );
 
     if (!response.ok) {
-      // Do not expose credentials or raw database internals to public clients.
       return res.status(502).json({
         error: "Catalog database unavailable",
-        status: response.status,
-        setup: "Check that database/setup.sql was executed successfully in Supabase."
+        status: response.status
       });
     }
 
-    const applications = await response.json();
-    if (!Array.isArray(applications)) {
-      return res.status(502).json({ error: "Catalog returned an unexpected response" });
+    const catalog = await response.json();
+
+    if (
+      !catalog ||
+      typeof catalog !== "object" ||
+      !Array.isArray(catalog.applications) ||
+      !Array.isArray(catalog.updates)
+    ) {
+      return res.status(502).json({
+        error: "Invalid catalog format"
+      });
     }
 
-    return res.status(200).json({ applications });
-  } catch {
-    return res.status(502).json({ error: "Catalog service unavailable" });
+    return res.status(200).json({
+      applications: catalog.applications,
+      updates: catalog.updates
+    });
+
+  } catch (error) {
+    console.error("Catalog error:", error);
+
+    return res.status(502).json({
+      error: "Catalog service unavailable"
+    });
   }
 }
