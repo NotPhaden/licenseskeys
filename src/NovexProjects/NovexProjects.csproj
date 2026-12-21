@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>NovexProjects</AssemblyName>
+    <ApplicationIcon>Assets\NovexProjects.ico</ApplicationIcon>
     <RootNamespace>NovaLauncher</RootNamespace>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
@@ -15,4 +16,8 @@
     <DebugType>none</DebugType>
     <DebugSymbols>false</DebugSymbols>
   </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\NovexProjects.ico" />
+    <Resource Include="Assets\NovexProjects.png" />
+  </ItemGroup>
 </Project>
