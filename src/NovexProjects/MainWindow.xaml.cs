@@ -35,15 +35,15 @@ public partial class MainWindow : Window
 
     private async Task LoadCatalogAsync()
     {
-        CatalogStatus.Text = "Se încarcă biblioteca…";
+        CatalogStatus.Text = "Se Ã®ncarcÄƒ bibliotecaâ€¦";
         try
         {
             var result = await Http.GetFromJsonAsync<CatalogResponse>($"{BaseUrl}/api/catalog");
             _apps = result?.Applications ?? new();
             RenderApps();
-            CatalogStatus.Text = _apps.Count == 0 ? "Momentan nu există aplicații publicate." : $"{_apps.Count} aplicații în bibliotecă.";
+            CatalogStatus.Text = _apps.Count == 0 ? "Momentan nu existÄƒ aplicaÈ›ii publicate." : $"{_apps.Count} aplicaÈ›ii Ã®n bibliotecÄƒ.";
         }
-        catch (Exception ex) { CatalogStatus.Text = "Nu s-a putut încărca biblioteca. Verifică internetul și configurarea serverului."; Footer.Text = ex.Message; }
+        catch (Exception ex) { CatalogStatus.Text = "Nu s-a putut Ã®ncÄƒrca biblioteca. VerificÄƒ internetul È™i configurarea serverului."; Footer.Text = ex.Message; }
     }
 
     private void RenderApps()
@@ -56,17 +56,17 @@ public partial class MainWindow : Window
             var installedVersion = installed ? File.ReadAllText(Path.Combine(dir, ".nova-version")).Trim() : "";
             var card = new Border { Background = new SolidColorBrush(Color.FromRgb(35,25,31)), BorderBrush = new SolidColorBrush(Color.FromRgb(74,43,53)), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(15), Padding = new Thickness(17), Margin = new Thickness(0,0,0,12) };
             var grid = new Grid(); grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1,GridUnitType.Star) }); grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var info = new StackPanel(); var name = new TextBlock { Text = app.Name, FontSize = 21, FontWeight = FontWeights.Bold }; var version = new TextBlock { Text = $"{app.Category} · Versiunea {app.Version}", Foreground = Brush("#D59DA8"), FontSize = 11, Margin = new Thickness(0,3,0,8) }; var desc = new TextBlock { Text = app.Description, Foreground = Brush("#E3CFD3"), TextWrapping = TextWrapping.Wrap };
-            var state = new TextBlock { Text = installed ? (installedVersion == app.Version ? "Instalată · actualizată" : $"Instalată · versiunea {installedVersion} (actualizare disponibilă)") : "Necesită licență și instalare", Foreground = Brush("#FF9BA8"), Margin = new Thickness(0,9,0,7) };
-            var key = new TextBox { Width = 260, Height = 32, Padding = new Thickness(8,5,8,5), ToolTip = "Cheia de licență pentru această aplicație", Text = ReadKey(app.Id) };
+            var info = new StackPanel(); var name = new TextBlock { Text = app.Name, FontSize = 21, FontWeight = FontWeights.Bold }; var version = new TextBlock { Text = $"{app.Category} Â· Versiunea {app.Version}", Foreground = Brush("#D59DA8"), FontSize = 11, Margin = new Thickness(0,3,0,8) }; var desc = new TextBlock { Text = app.Description, Foreground = Brush("#E3CFD3"), TextWrapping = TextWrapping.Wrap };
+            var state = new TextBlock { Text = installed ? (installedVersion == app.Version ? "InstalatÄƒ Â· actualizatÄƒ" : $"InstalatÄƒ Â· versiunea {installedVersion} (actualizare disponibilÄƒ)") : "NecesitÄƒ licenÈ›Äƒ È™i instalare", Foreground = Brush("#FF9BA8"), Margin = new Thickness(0,9,0,7) };
+            var key = new TextBox { Width = 260, Height = 32, Padding = new Thickness(8,5,8,5), ToolTip = "Cheia de licenÈ›Äƒ pentru aceastÄƒ aplicaÈ›ie", Text = ReadKey(app.Id) };
             _keyInputs[app.Id] = key;
-            info.Children.Add(name); info.Children.Add(version); info.Children.Add(desc); info.Children.Add(state); info.Children.Add(new TextBlock { Text = "LICENȚĂ INDIVIDUALĂ", FontSize = 10, Foreground = Brush("#C8A6AF"), Margin = new Thickness(0,3,0,4) }); info.Children.Add(key);
+            info.Children.Add(name); info.Children.Add(version); info.Children.Add(desc); info.Children.Add(state); info.Children.Add(new TextBlock { Text = "LICENÈšÄ‚ INDIVIDUALÄ‚", FontSize = 10, Foreground = Brush("#C8A6AF"), Margin = new Thickness(0,3,0,4) }); info.Children.Add(key);
             Grid.SetColumn(info,0); grid.Children.Add(info);
             var actions = new StackPanel { VerticalAlignment = VerticalAlignment.Center, MinWidth = 125, Margin = new Thickness(15,0,0,0) };
-            var go = new Button { Content = installed && installedVersion == app.Version ? "PORNEȘTE" : installed ? "ACTUALIZEAZĂ" : "INSTALEAZĂ", Padding = new Thickness(15,10,15,10), MinWidth = 120, Tag = app };
+            var go = new Button { Content = installed && installedVersion == app.Version ? "PORNEÈ˜TE" : installed ? "ACTUALIZEAZÄ‚" : "INSTALEAZÄ‚", Padding = new Thickness(15,10,15,10), MinWidth = 120, Tag = app };
             go.Click += async (_, _) => await AppActionAsync(app, key, go, state);
-            var forget = new Button { Content = "Șterge cheia", Background = Brush("#412B35"), Margin = new Thickness(0,8,0,0), Padding = new Thickness(8,7,8,7), Tag = app.Id };
-            forget.Click += (_, _) => { key.Clear(); SaveKey(app.Id, ""); state.Text = "Cheia locală a fost ștearsă."; };
+            var forget = new Button { Content = "È˜terge cheia", Background = Brush("#412B35"), Margin = new Thickness(0,8,0,0), Padding = new Thickness(8,7,8,7), Tag = app.Id };
+            forget.Click += (_, _) => { key.Clear(); SaveKey(app.Id, ""); state.Text = "Cheia localÄƒ a fost È™tearsÄƒ."; };
             actions.Children.Add(go); actions.Children.Add(forget); Grid.SetColumn(actions,1); grid.Children.Add(actions); card.Child = grid; AppsPanel.Children.Add(card);
         }
     }
@@ -75,11 +75,13 @@ public partial class MainWindow : Window
     {
         if (_busy.GetValueOrDefault(app.Id)) return;
         var key = keyInput.Text.Trim();
+        if (key.Length == 0) key = ReadKey(app.Id);
         if (key.Length == 0) { state.Text = "Introdu cheia de licență emisă pentru această aplicație."; return; }
-        _busy[app.Id] = true; button.IsEnabled = false; button.Content = "SE VERIFICĂ…";
+        keyInput.Text = key;
+        _busy[app.Id] = true; button.IsEnabled = false; button.Content = "SE VERIFICÄ‚â€¦";
         try
         {
-            if (!await VerifyAsync(app, key)) { state.Text = "Licență invalidă, expirată, revocată sau limită de dispozitive atinsă."; return; }
+            if (!await VerifyAsync(app, key)) { state.Text = "Licență invalidă, expirată, revocată sau limită de dispozitive atinsă. Verifică cheia și conexiunea."; return; }
             SaveKey(app.Id, key);
             var dir = InstallDir(app); var marker = Path.Combine(dir, ".nova-version");
             var installed = File.Exists(marker) ? File.ReadAllText(marker).Trim() : "";
@@ -89,14 +91,14 @@ public partial class MainWindow : Window
                 if (!File.Exists(marker) || !File.ReadAllText(marker).Trim().Equals(app.Version, StringComparison.OrdinalIgnoreCase)) return;
             }
             // Recheck immediately before launch; no offline launch fallback.
-            if (!await VerifyAsync(app, key)) { state.Text = "Licența nu mai este validă. Aplicația nu a fost pornită."; return; }
+            if (!await VerifyAsync(app, key)) { state.Text = "LicenÈ›a nu mai este validÄƒ. AplicaÈ›ia nu a fost pornitÄƒ."; return; }
             var exe = SafeChildPath(dir, app.Executable);
-            if (!File.Exists(exe)) throw new FileNotFoundException("Executabilul configurat nu există în pachet: " + app.Executable);
+            if (!File.Exists(exe)) throw new FileNotFoundException("Executabilul configurat nu existÄƒ Ã®n pachet: " + app.Executable);
             Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe)!, UseShellExecute = true });
-            state.Text = "Aplicație pornită. Licență verificată.";
+            state.Text = "AplicaÈ›ie pornitÄƒ. LicenÈ›Äƒ verificatÄƒ.";
         }
         catch (Exception ex) { state.Text = "Eroare: " + ex.Message; }
-        finally { _busy[app.Id] = false; button.IsEnabled = true; button.Content = File.Exists(Path.Combine(InstallDir(app), ".nova-version")) ? "PORNEȘTE / ACTUALIZEAZĂ" : "INSTALEAZĂ"; }
+        finally { _busy[app.Id] = false; button.IsEnabled = true; button.Content = File.Exists(Path.Combine(InstallDir(app), ".nova-version")) ? "PORNEÈ˜TE / ACTUALIZEAZÄ‚" : "INSTALEAZÄ‚"; }
     }
 
     private async Task<bool> VerifyAsync(NovexApp app, string key)
@@ -109,16 +111,16 @@ public partial class MainWindow : Window
 
     private async Task DownloadAndInstallAsync(NovexApp app, string installDir, TextBlock state, string key)
     {
-        state.Text = "Se autorizează descărcarea…";
+        state.Text = "Se autorizeazÄƒ descÄƒrcareaâ€¦";
         using var packageResponse = await Http.PostAsJsonAsync($"{BaseUrl}/api/package", new { licenseKey = key, applicationId = app.Id, deviceId = _deviceId, deviceName = Environment.MachineName });
-        if (!packageResponse.IsSuccessStatusCode) throw new InvalidOperationException("Serverul nu a autorizat descărcarea pachetului. Verifică licența și conexiunea.");
-        var package = await packageResponse.Content.ReadFromJsonAsync<PackageResponse>() ?? throw new InvalidDataException("Răspuns invalid de la serviciul de pachete.");
-        if (!package.Authorized || !package.Version.Equals(app.Version, StringComparison.OrdinalIgnoreCase) || !package.Executable.Equals(app.Executable, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Catalogul s-a schimbat. Reîncarcă biblioteca și încearcă din nou.");
-        if (!Uri.TryCreate(package.InstallerUrl, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps) throw new InvalidDataException("URL-ul pachetului trebuie să fie HTTPS.");
+        if (!packageResponse.IsSuccessStatusCode) throw new InvalidOperationException("Serverul nu a autorizat descÄƒrcarea pachetului. VerificÄƒ licenÈ›a È™i conexiunea.");
+        var package = await packageResponse.Content.ReadFromJsonAsync<PackageResponse>() ?? throw new InvalidDataException("RÄƒspuns invalid de la serviciul de pachete.");
+        if (!package.Authorized || !package.Version.Equals(app.Version, StringComparison.OrdinalIgnoreCase) || !package.Executable.Equals(app.Executable, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Catalogul s-a schimbat. ReÃ®ncarcÄƒ biblioteca È™i Ã®ncearcÄƒ din nou.");
+        if (!Uri.TryCreate(package.InstallerUrl, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps) throw new InvalidDataException("URL-ul pachetului trebuie sÄƒ fie HTTPS.");
         var temp = Path.Combine(_root, app.Id + ".download"); var staging = Path.Combine(_root, app.Id + ".staging"); var backup = installDir + ".old";
         try
         {
-            state.Text = "Se descarcă pachetul…";
+            state.Text = "Se descarcÄƒ pachetulâ€¦";
             using (var response = await Http.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead))
             {
                 response.EnsureSuccessStatusCode(); await using var input = await response.Content.ReadAsStreamAsync(); await using var output = File.Create(temp); await input.CopyToAsync(output);
@@ -126,18 +128,18 @@ public partial class MainWindow : Window
             if (!string.IsNullOrWhiteSpace(package.Sha256))
             {
                 await using var stream = File.OpenRead(temp); var hash = Convert.ToHexString(await SHA256.HashDataAsync(stream));
-                if (!hash.Equals(package.Sha256, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Verificarea SHA-256 a eșuat. Pachetul poate fi corupt sau modificat.");
+                if (!hash.Equals(package.Sha256, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Verificarea SHA-256 a eÈ™uat. Pachetul poate fi corupt sau modificat.");
             }
             if (Directory.Exists(staging)) Directory.Delete(staging,true); Directory.CreateDirectory(staging);
-            state.Text = "Se extrage pachetul…"; ZipFile.ExtractToDirectory(temp, staging, true);
+            state.Text = "Se extrage pachetulâ€¦"; ZipFile.ExtractToDirectory(temp, staging, true);
             var exe = SafeChildPath(staging, app.Executable);
-            if (!File.Exists(exe)) throw new InvalidDataException("Executabilul din câmpul Executabil nu există în ZIP.");
+            if (!File.Exists(exe)) throw new InvalidDataException("Executabilul din cÃ¢mpul Executabil nu existÄƒ Ã®n ZIP.");
             if (Directory.Exists(backup)) Directory.Delete(backup,true);
             if (Directory.Exists(installDir)) Directory.Move(installDir,backup);
             Directory.Move(staging,installDir);
             File.WriteAllText(Path.Combine(installDir,".nova-version"),app.Version);
             if (Directory.Exists(backup)) Directory.Delete(backup,true);
-            state.Text = $"Instalare finalizată · versiunea {app.Version}.";
+            state.Text = $"Instalare finalizatÄƒ Â· versiunea {app.Version}.";
         }
         catch
         {
@@ -158,16 +160,16 @@ public partial class MainWindow : Window
     private void SaveKey(string id,string key) { Directory.CreateDirectory(Path.GetDirectoryName(KeyFile(id))!); if(string.IsNullOrWhiteSpace(key)){if(File.Exists(KeyFile(id)))File.Delete(KeyFile(id));}else File.WriteAllText(KeyFile(id),key); }
     private static string SafeChildPath(string root,string relative)
     {
-        if (string.IsNullOrWhiteSpace(relative) || Path.IsPathRooted(relative)) throw new InvalidDataException("Calea executabilului este invalidă.");
+        if (string.IsNullOrWhiteSpace(relative) || Path.IsPathRooted(relative)) throw new InvalidDataException("Calea executabilului este invalidÄƒ.");
         var fullRoot=Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar;
         var full=Path.GetFullPath(Path.Combine(root,relative));
-        if(!full.StartsWith(fullRoot,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Calea executabilului iese din folderul aplicației.");
+        if(!full.StartsWith(fullRoot,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Calea executabilului iese din folderul aplicaÈ›iei.");
         return full;
     }
     private static SolidColorBrush Brush(string hex)=>(SolidColorBrush)new BrushConverter().ConvertFromString(hex)!;
     private async void Reload_Click(object sender,RoutedEventArgs e)=>await LoadCatalogAsync();
-    private void Home_Click(object sender,RoutedEventArgs e)=>CatalogStatus.Text="Bine ai venit în Novex Projects.";
-    private void Library_Click(object sender,RoutedEventArgs e)=>CatalogStatus.Text=$"Bibliotecă: {_apps.Count} aplicații publicate.";
+    private void Home_Click(object sender,RoutedEventArgs e)=>CatalogStatus.Text="Bine ai venit Ã®n Novex Projects.";
+    private void Library_Click(object sender,RoutedEventArgs e)=>CatalogStatus.Text=$"BibliotecÄƒ: {_apps.Count} aplicaÈ›ii publicate.";
     private sealed class CatalogResponse { public List<NovexApp> Applications { get; set; }=new(); }
     private sealed class VerifyResult { public bool Valid { get; set; } public string? Reason { get; set; } }
     private sealed class PackageResponse { public bool Authorized { get; set; } public string InstallerUrl { get; set; }=""; public string Version { get; set; }=""; public string Executable { get; set; }=""; public string Sha256 { get; set; }=""; }
@@ -177,5 +179,6 @@ public sealed class NovexApp
 {
     public string Id { get; set; }=""; public string Slug { get; set; }=""; public string Name { get; set; }="";
     public string Description { get; set; }=""; public string Version { get; set; }="1.0.0";
-    public string Executable { get; set; }=""; [JsonPropertyName("sha256")] public string Sha256 { get; set; }=""; [JsonPropertyName("icon_url")] public string IconUrl { get; set; }=""; public string Category { get; set; }="Aplicații";
+    public string Executable { get; set; }=""; [JsonPropertyName("sha256")] public string Sha256 { get; set; }=""; [JsonPropertyName("icon_url")] public string IconUrl { get; set; }=""; public string Category { get; set; }="AplicaÈ›ii";
 }
+

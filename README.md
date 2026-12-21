@@ -25,8 +25,17 @@ insert into public.novex_admins(user_id)
 values ('UUID-UL-UTILIZATORULUI-ADMIN');
 ```
 
-5. Păstrează bucket-ul `novex-installers` privat. Scriptul SQL creează bucket-ul și politicile pentru upload/delete doar de către admin.
-6. Din Project Settings → API copiază Project URL, publishable/anon key și service_role key. **Service role key este secret și se adaugă numai în Vercel, niciodată în launcher, pagina admin sau GitHub client-side.**
+5. Păstrează bucket-ul `novex-installers` privat. Scriptul SQL creează bucket-ul și politicile SELECT/INSERT/UPDATE/DELETE doar pentru admin. Politica SELECT este necesară și la upload cu `x-upsert: true`.
+6. Verifică faptul că adminul este înscris în tabel:
+
+```sql
+select a.user_id, u.email
+from public.novex_admins a
+join auth.users u on u.id = a.user_id;
+```
+
+Dacă utilizatorul nu apare, rulează `insert into public.novex_admins(user_id) values ('UUID-UL-UTILIZATORULUI-ADMIN');`. Un 403 cu `new row violates row-level security policy` indică de regulă că JWT-ul autentificat nu trece politica admin sau lipsește politica Storage corespunzătoare.
+7. Din Project Settings → API copiază Project URL, publishable/anon key și service_role key. **Service role key este secret și se adaugă numai în Vercel, niciodată în launcher, pagina admin sau GitHub client-side.**
 
 > Dacă ai rulat versiunea SQL veche, scriptul nou adaugă `application_id` și `max_devices` la tabelul existent. Licențele vechi rămân nealocate unei aplicații și nu autorizează automat aplicațiile noi. Creează licențe noi din panoul actual.
 
@@ -72,8 +81,7 @@ Distribuie numai instalatoare pe care ai dreptul să le redistribui. Pentru apli
 Pentru build local pe Windows, din folderul repository-ului:
 
 ```powershell
-./scripts/Set-Endpoints.ps1 -VercelUrl "https://DOMENIU.vercel.app"
-dotnet publish src/NovexProjects/NovexProjects.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
+./scripts/build-release.ps1 -VercelUrl "https://DOMENIU.vercel.app"
 ```
 
 Rezultatul este `publish/NovexProjects.exe`.

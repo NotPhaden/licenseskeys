@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 
 namespace NovaLauncher;
 
@@ -13,3 +13,4 @@ public partial class App : Application
         main.Show();
     }
 }
+

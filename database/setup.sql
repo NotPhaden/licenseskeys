@@ -77,6 +77,9 @@ grant execute on function public.novex_verify_app_license(text,uuid,text,text) t
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values ('novex-installers','novex-installers',false,2147483648,array['application/zip','application/x-zip-compressed','application/octet-stream'])
 on conflict (id) do update set public=false, file_size_limit=2147483648;
+drop policy if exists novex_installer_admin_select on storage.objects;
+create policy novex_installer_admin_select on storage.objects for select to authenticated
+ using (bucket_id='novex-installers' and public.novex_is_admin());
 drop policy if exists novex_installer_admin_insert on storage.objects;
 create policy novex_installer_admin_insert on storage.objects for insert to authenticated
  with check (bucket_id='novex-installers' and public.novex_is_admin());
